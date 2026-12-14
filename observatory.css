@@ -22,7 +22,7 @@ h1.long{font-size:clamp(46px,5.6vw,104px)}
 .scene{width:min(56vw,90vh)}
 .rotatable{pointer-events:auto;cursor:grab;touch-action:pan-y}
 .rotatable:active{cursor:grabbing}
-.railActions,.profileActions,.tabs,.filters,.pickers,.pickTarget{display:flex;align-items:center}
+.railActions,.tabs,.filters,.pickers,.pickTarget{display:flex;align-items:center}
 .rail button{font-size:13px;white-space:normal;line-height:1.12;min-width:0}
 .rail canvas{max-height:80px;object-fit:contain}
 .railActions button+button{border-left:1px solid var(--edge);margin-left:6px;padding-left:17px}
@@ -43,17 +43,12 @@ h2{font-size:38px;letter-spacing:-.04em;margin:0}
 h3{font:normal 27px/1.15 Georgia;margin:21px 0 10px;letter-spacing:-.03em}
 article p{font-size:15px;line-height:1.6;color:#c5c7d0}
 article .pill{margin:0}article .gold{margin-top:14px}
-.summaryHero{display:grid;grid-template-columns:30% auto;align-items:center;gap:16px;padding:16px 0 20px}
-.summaryHero canvas{width:100%;transform:rotate(-18deg)}.summaryHero p{margin:8px 0 0;font-size:14px}
 .tabs,.filters{gap:4px;padding:4px;border:1px solid var(--edge);border-radius:25px;background:#07080d;flex-wrap:wrap}
 .tabs button,.filters button{font-size:14px;flex:1;padding:10px;border-radius:24px;white-space:nowrap;color:#c1c5cf}
 [aria-pressed=true]{color:var(--gold)}
 .tabs [aria-pressed=true],.filters [aria-pressed=true]{background:#e8c2911e;color:#ffe0b4;box-shadow:inset 0 0 0 1px #e8c29148}
-.highlight{display:flex;align-items:center;gap:15px;margin:20px 0;border-left:2px solid #e8c291;background:#e8c2910c;padding:14px 18px;font-size:14px;color:#f3d9b8;line-height:1.6}
-.highlight svg{flex:none}
 .pairs{margin:8px 0 16px}.pairs>div,.compareLine{border-bottom:1px solid var(--edge);font-size:14px;padding:13px 0;display:flex;justify-content:space-between;align-items:baseline;line-height:1.45;gap:14px}
 dt{color:#afb6c3}dd{margin:0;text-align:right;max-width:64%}
-.profileActions{margin:20px 0 14px;gap:8px}.profileActions button:last-child{position:relative}
 .fine,.sources,.sources p,.caption{font-size:12px;color:#a6afc0;line-height:1.6}
 .sources{margin:15px 0}.sources summary{color:#d2d7e2;cursor:pointer;padding:9px 0;font-size:14px}
 article a{color:var(--gold)}.sources a{margin-right:5px}
@@ -123,7 +118,7 @@ article select{font-size:14px;padding:10px 12px;max-width:100%;text-overflow:ell
  .dial{max-width:420px;margin:auto}
  article{padding:0 16px 20px}
  article>.row:first-child{padding:12px 0}
- h2{font-size:31px}.summaryHero{padding:6px 0 14px;gap:10px}
+ h2{font-size:31px}
  .filters button{font-size:12px;padding:9px 6px}.tabs button{font-size:13px;padding:10px 4px}
  .compareLine,.pairs>div{font-size:13px}
  .result{gap:6px}.result canvas{width:47px}.result span{font-size:12px}
