@@ -43,7 +43,12 @@ function App(){
  let id=setInterval(()=>time(new Date()),30000)
  return()=>clearInterval(id)},[])
  useEffect(()=>{if(panel){modal.current.showModal();modal.current.scrollTop=0}else modal.current.close()},[panel])
- useEffect(()=>{rail.current.querySelector('.active')?.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'})},[name])
+ useEffect(()=>{
+   const row=rail.current,active=row.querySelector('.active')
+   if(!active)return
+   const frame=row.getBoundingClientRect(),tile=active.getBoundingClientRect()
+   row.scrollBy({left:tile.left-frame.left+(tile.width-frame.width)/2,behavior:'smooth'})
+ },[name])
  const watcher=useRef(null)
  function stopLocation(){
    watcher.current?.()
