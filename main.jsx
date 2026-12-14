@@ -12,7 +12,8 @@ import {ArrowLeftRight,MoveHorizontal,Shuffle,Maximize2,Minimize2} from 'lucide-
 import {maps,photos} from './assets'
 import {Profile,CopyLink,Compare,Catalog,SkyMap,slug,linked} from './FieldGuide'
 import {route,tours} from './journeys'
-import {ChevronDown} from 'lucide-react'
+import {ChevronDown,Sparkles} from 'lucide-react'
+import Discover,{DiscoverPanel} from './Discover.jsx'
 import {duration,physics,fixed,dir,find} from './guide'
 
 const config=import.meta.env.VITE_FIREBASE_CONFIG
@@ -51,7 +52,7 @@ function App(){
  useEffect(()=>{
    function back(){setTour(null);choose(linked());open('');setZoom(1);expand(false);window.scrollTo(0,0)}
    function keys(e){
-     if(e.target.closest?.('input,select,textarea')||e.ctrlKey||e.metaKey||e.altKey||panel)return
+     if(e.target.closest?.('input,select,textarea,.discovery')||e.ctrlKey||e.metaKey||e.altKey||panel)return
      if(e.key==='Escape'){expand(false);setZoom(1)}
      if(e.key==='/'){e.preventDefault();show('Catalog')}
      if(e.key==='ArrowRight'){e.preventDefault();advance(1)}
@@ -121,9 +122,9 @@ function App(){
  const context={b,A,date,loc,select,fav,toggle,show}
  return <>
  <Stars/>
- <div className="home">
+ <div className="home" id="top" tabIndex={-1}>
  <header><div className="brand"><img src={orbitLogo} alt=""/>The World Out Here</div>
- <nav><button className="on" onClick={()=>show('Catalog')}><Telescope/>Explore</button><button onClick={()=>show('Sky map')}><Compass/>Sky map</button><button onClick={()=>show('Compare')}><ArrowLeftRight/>Compare</button><button onClick={()=>show('Saved')}><Bookmark/>Saved</button></nav>
+ <nav className="primaryNav"><button className="on" onClick={()=>show('Catalog')}><Telescope/>Explore</button><button onClick={()=>show('Discover')}><Sparkles/>Discover</button><button onClick={()=>show('Sky map')}><Compass/>Sky map</button><button onClick={()=>show('Compare')}><ArrowLeftRight/>Compare</button><button onClick={()=>show('Saved')}><Bookmark/>Saved</button></nav>
  <div className="tools"><button aria-label="Search catalog" onClick={()=>show('Catalog')}><Search/></button><button className={'pill geo '+(loc?'tracking':'')} onClick={()=>locationPanel()}>{loc?<LocateFixed/>:<MapPin/>}{loc?'Live location':finding?'Locating…':msg?'Location off':'Use my location'}</button></div></header>
  {tour&&<div className="tourBar" aria-live="polite"><div><small>{tour.title} · {path.index+1} / {path.names.length}</small><p>{path.tip}</p></div><button className="pill" onClick={path.last?finishTour:()=>setTour(null)}>{path.last?'More tours':'Exit tour'}{path.last?<ChevronDown/>:<X/>}</button></div>}
  <main className={full?'immersive':''}>
@@ -147,7 +148,7 @@ function App(){
  <aside><button aria-label={full?'Exit telescope':'Expand telescope'} title={full?'Exit telescope':'Expand telescope'} onClick={()=>{expand(!full);setZoom(1)}}>{full?<Minimize2/>:<Maximize2/>}</button><button title="Zoom in" disabled={zoom>=8} aria-label="Zoom in" onClick={()=>setZoom(Math.min(8,zoom*1.5))}><Plus/></button><output>{Number(zoom.toFixed(2))}×</output><button title="Zoom out" disabled={zoom<=.5} aria-label="Zoom out" onClick={()=>setZoom(Math.max(.5,zoom/1.5))}><Minus/></button><button title="Reset zoom" aria-label="Reset zoom" onClick={()=>setZoom(1)}><Scan/></button></aside>
  {full&&<div className="fullControls"><button aria-label="Previous target" onClick={()=>advance(-1)}><ChevronLeft/></button><button onClick={()=>show(name)}>View details <ArrowUpRight/></button><button aria-label="Next target" onClick={()=>advance(1)}><ChevronRight/></button></div>}
  </main>
- <footer>
+ <div className="objectShelf">
  <div className="row exploreRow">
  <div className="browseGroup"><button className="browseTitle" onClick={()=>show('Catalog')}><Orbit/>Explore the sky<ChevronRight/></button><span className="upNext" aria-live="polite">{path.index+1} / {path.names.length} <b>·</b> Next up <strong>{path.at(1)}</strong></span></div>
  <div className="railActions"><button className="tourLink" onClick={browseTours}>Guided tours <ChevronDown/></button><button onClick={()=>show('Galaxies')}>Galaxies</button><button aria-label="Surprise me" title="Surprise me" onClick={()=>advance(1+Math.floor(Math.random()*(path.names.length-1)))}><Shuffle/></button><button onClick={()=>show('Catalog')}>View all {bodies.length} <ArrowUpRight/></button></div>
@@ -157,17 +158,19 @@ function App(){
  <div ref={rail} className="rail">{path.names.map(n=><button key={n} aria-current={name===n?'true':undefined} className={name===n?'active':''} onClick={()=>visit(n,tour)}><Body b={find(n)} small/>{n}</button>)}</div>
  <button className="step next" title={'Next · '+path.at(1)} aria-label={'Next · '+path.at(1)} onClick={()=>advance(1)}><ChevronRight/><span>Next</span></button>
  </div>
- </footer>
  </div>
- <div className="tours" ref={tourShelf} tabIndex={-1} role="region" aria-label="Guided tours">
+ </div>
+ <div id="tours" className="tours" ref={tourShelf} tabIndex={-1} role="region" aria-label="Guided tours">
  <div className="tourHeader"><div><small><Orbit/> Explore by theme</small><h2>Guided tours</h2></div><button className="pill" onClick={()=>show('Sky map')}><Compass/>Sky map</button></div>
  <div className="tourGrid">{tours.map(t=><button className="tourCard" key={t.title} onClick={()=>visit(t.stops[0][0],t)}>
  <div className="tourArt"><Body b={find(t.cover)} small detail/></div>
  <small>{t.stops.length} stops</small><h3>{t.title}</h3><p>{t.intro}</p>
  <strong>Start tour <ArrowUpRight/></strong></button>)}</div>
  </div>
+ <Discover {...{date,A,loc,select,show}}/>
  <dialog aria-label={panel} className={panel==='Sky map'&&'wide'||''} ref={modal} onCancel={()=>open('')} onClick={e=>{if(e.target===modal.current)open('')}}><article>
  <div className="row"><h2>{panel}</h2><button aria-label="Close" onClick={()=>open('')}><X/></button></div>
+ <DiscoverPanel {...{panel,show,status}}/>
  {panel===name&&<Profile {...context}/>}
  {panel==='Compare'&&<Compare {...context}/>}
  {['Catalog','Saved','Galaxies'].includes(panel)&&<Catalog key={panel} {...{date,A,loc,saved,status,panel,select}}/>}

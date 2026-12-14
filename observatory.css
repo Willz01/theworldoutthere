@@ -145,7 +145,7 @@ article select{font-size:14px;padding:10px 12px;max-width:100%;text-overflow:ell
 .diameter{grid-template-columns:100%}
 @media(max-width:760px){.coordinates{width:93%;left:50%;top:12px;font-size:9px}}
 
-body:has(.immersive) :is(header,footer){visibility:hidden}
+body:has(.immersive) :is(header,.objectShelf){visibility:hidden}
 aside{align-items:center}
 .scales:has(.rings) .diameter>div{transform:scale(.49)}
 .moonPanel{margin:18px 0;padding:16px;border:1px solid var(--edge);background:#080b13;border-radius:16px}
@@ -202,7 +202,7 @@ article select{appearance:none;-webkit-appearance:none;min-height:42px;padding:1
  .railActions{gap:0}
  .filters{display:grid;grid-template-columns:repeat(3,1fr)}
  .filters button{padding:9px 5px}
- footer small{font-size:9px;letter-spacing:1.2px;gap:5px}
+ .objectShelf small{font-size:9px;letter-spacing:1.2px;gap:5px}
  .sizeLabel{font-size:14px}.sizeLabel span{font-size:12px}
  article select{font-size:16px}
  .scales{gap:8px}
@@ -210,10 +210,10 @@ article select{appearance:none;-webkit-appearance:none;min-height:42px;padding:1
  .pickers button{padding:6px}
  .preview select{font-size:14px}
 }
-@media(max-width:365px){footer small svg,.railActions button:last-child svg{display:none}.sceneHint{font-size:10px}}
+@media(max-width:365px){.objectShelf small svg,.railActions button:last-child svg{display:none}.sceneHint{font-size:10px}}
 
 .home{display:flex;flex-direction:column;min-height:100svh}
-.home footer{background:transparent}
+.home .objectShelf{background:transparent}
 .exploreRow .browseTitle{padding-left:0;color:var(--gold);font:11px monospace;text-transform:uppercase;letter-spacing:1.6px}
 .browseTitle svg:last-child{width:13px}
 .tourLink svg{width:14px}
