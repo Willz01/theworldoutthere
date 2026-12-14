@@ -2,6 +2,7 @@ import {useLens} from './lens'
 import orbitLogo from './orbit.svg'
 import React,{useEffect,useRef,useState as state} from 'react'
 import {createRoot} from 'react-dom/client'
+import {Analytics} from '@vercel/analytics/react'
 import {Search,Bookmark,MapPin,Plus,Minus,Scan,ChevronLeft,ChevronRight,ArrowUpRight,X,Orbit,Telescope,LocateFixed,Clock3,Compass} from 'lucide-react'
 import {bodies,observe,AU,LY} from './sky'
 import {Body,Stars} from './art'
@@ -183,4 +184,12 @@ function App(){
  </>}
  </article></dialog></>
 }
-createRoot(document.getElementById('root')).render(<App/>)
+function cleanPageUrl(event){
+ const {origin,pathname}=new URL(event.url,window.location.origin)
+ return {...event,url:origin+pathname}
+}
+
+createRoot(document.getElementById('root')).render(<>
+ <App/>
+ {import.meta.env.PROD && <Analytics beforeSend={cleanPageUrl}/>}
+</>)

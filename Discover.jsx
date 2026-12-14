@@ -150,6 +150,7 @@ export function DiscoverPanel({panel,show,status}){
  if(panel==='Privacy')return <div className="disPanel">
   <h3>Your location</h3><p>Your browser asks before sharing your position with the telescope. Coordinates stay in memory on this device. The site remembers whether you opted in, so it can request a fresh position when you return. Select Live location and then Stop using location to turn it off.</p>
   <h3>Bookmarks</h3><p>{status}.</p><p>Saved object names are kept in browser storage. When cloud sync is enabled, those names are also stored in Firestore under an anonymous browser ID. A shared object link contains only its catalog name.</p>
+  <h3>Web analytics</h3><p>We use Vercel Web Analytics to count visits and page views. The telescope removes query parameters and fragments from page URLs before reporting them. It keeps your GPS coordinates and bookmarks out of analytics.</p>
   <h3>External services</h3><p>Vercel serves this site. Astronomy code, sky data and images may load from external providers such as jsDelivr, GitHub, NASA, ESA/Hubble and Solar System Scope. These requests include standard network information such as your IP address.</p>
  </div>
  if(panel==='Telescope controls')return <div className="disPanel">
