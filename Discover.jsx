@@ -156,7 +156,7 @@ export function DiscoverPanel({panel,show,status}){
  if(panel==='Telescope controls')return <div className="disPanel">
    <p>Drag a mapped planet to rotate it. Zoom with the wheel, a pinch or a double tap. Drag at higher magnification to move across the surface.</p>
    <dl className="pairs">{[['←  →','Previous or next object'],['+  −','Zoom in or out'],['/','Search the catalog'],['Esc','Close a panel or reset the telescope']].map(([key,desc])=><div key={key}><dt><kbd>{key}</kbd></dt><dd>{desc}</dd></div>)}</dl>
-   <p>Use the expand icon for an unobstructed view. The bookmark saves a target, and the copy icon creates a link to it.</p>
+   <p>Use the expand icon for an unobstructed view. The bookmark saves a target. Use the camera to make a postcard or the copy icon to share a link.</p>
  </div>
  return null
 }

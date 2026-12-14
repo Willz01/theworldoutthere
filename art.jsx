@@ -1,6 +1,7 @@
 import React,{useEffect,useRef} from 'react'
 import {texture,mapPixels,photo} from './surface'
 import {photos} from './assets'
+import {paintSky} from './skyBackdrop'
 const sin=Math.sin,cos=Math.cos,cache=new Map()
 function hash(i){let a=sin(i*127.1+311.7)*43758.5453;return a-Math.floor(a)}
 function noise(x,y){
@@ -12,7 +13,7 @@ function cloud(x,y){let s=0;for(let i=1;i<=64;i*=2)s+= (noise(x*i,y*i)-.5)/i**.6
 function draw(c,b,small,src,angle=0,fast=false){
 
  const ctx=c.getContext('2d'),n=b.name,sat=n==='Saturn',j=n==='Jupiter',star=b.ly&&b.ly<1000&&!/Pleiades|Nebula/.test(n)||n==='Sun',deep=b.galaxy||/Nebula|Center|Pleiades/.test(n)
- const w=c.width=small==='detail'?800:small?240:fast?640:!src&&photos[n]?420:1920,h=c.height=w*.65,r=w/(sat?4.8:3.6),rgb=b.color.match(/../g).map(a=>parseInt(a,16))
+ const w=c.width=small==='detail'?800:small?360:fast?640:!src&&photos[n]?420:1920,h=c.height=w*.65,r=w/(sat?4.8:3.6),rgb=b.color.match(/../g).map(a=>parseInt(a,16))
  if(src&&photos[n]){photo(ctx,src,deep,w,h);return}
  const pixels=src&&mapPixels(src)
  const tilt=sat?.285:j?.06:n==='Uranus'?.72:n==='Mars'?.18:0
@@ -24,8 +25,11 @@ function draw(c,b,small,src,angle=0,fast=false){
  let l=0,a=1,t=0
  const ring=Math.sqrt(x*x+(y/.285)**2)
  if(sat&&ring>1.22&&ring<2.31&&(y>0||d>1)){
- const grain=hash(Math.floor(1700*ring)),fine=hash(Math.floor(370*ring))
- const bands=.86+.06*sin(84*ring)+.04*sin(305*ring)+.13*(grain-.5)+.1*(fine-.5)
+ // Fade detail smaller than a pixel, particularly across the foreshortened rings.
+ const resolution=r/Math.sqrt(1+11.31*(y/(.285*ring))**2)
+ const grain=.5+(hash(Math.floor(680*ring))-.5)*Math.min(1,resolution/450)
+ const fine=hash(Math.floor(180*ring))
+ const bands=.84+.055*sin(84*ring)+Math.min(1,resolution/200)*(.048*sin(305*ring)+.085*(fine-.5))+.16*(grain-.5)
  // Inner C ring, bright B ring, Cassini division and outer A ring.
  l=bands*(ring<1.53?.55:ring<1.94?1.12:ring<2.015?.23:ring>2.25?.68:.88)
  a=ring<1.53?.25+.28*grain:ring<1.94?.99:ring<2.015?.46:ring>2.25?.73:.94
@@ -36,6 +40,7 @@ function draw(c,b,small,src,angle=0,fast=false){
    l*=.09+.91*Math.min(1,Math.max(0,(shadow-.94)*12))
  }
  t=ring<1.53?22:14
+ a*=Math.min(1,(ring-1.22)*resolution,(2.31-ring)*resolution)
  }else if(deep){
  let m=Math.sqrt(x*x+4*y*y),f=cloud(x*4,y*6)
  l=Math.exp(-2*m)*(1.3+2*f+.45*cos(13*m-2*Math.atan2(y,x)))+Math.exp(-12*m)*3
@@ -62,10 +67,14 @@ function draw(c,b,small,src,angle=0,fast=false){
    for(let i=0;i<3;i++){
      let color=(1-fy)*((1-fx)*pixels[top+i]+fx*pixels[top+4+i])+fy*((1-fx)*pixels[bot+i]+fx*pixels[bot+4+i])
      if(star)color=color*[1.16,1.08,.88][i]
-     if(sat)color=color*[1.15,1.10,1.04][i]
+     if(sat){
+       // Retain cloud band detail across the sunlit side.
+       color=(color-170)*1.13+170
+       color*=i===0?1.09:i===1?1.03:.99
+     }
      p[k+i]=color*illumination+limb*rgb[i]
    }
-   p[k+3]=255
+   p[k+3]=255*Math.min(1,(1-d)*r*.5)
    continue
  }
  if(sat||j){
@@ -154,23 +163,19 @@ export function Stars(){
  useEffect(()=>{
  let sky,active=true
  texture('Sky').then(src=>{if(active&&src){sky=src;paint()}})
+ let frame
  function paint(){
- let c=ref.current,w=c.width=innerWidth*1.5,h=c.height=innerHeight*1.5,g=c.getContext('2d')
- if(sky){
-   g.save();g.translate(w*.65,h*.49);g.rotate(-.43)
-   const span=Math.max(w*1.72,h*2.7)
-   g.globalAlpha=.34;g.drawImage(sky,-span/2,-span/4,span,span/2)
-   g.restore()
-   const shade=g.createLinearGradient(0,0,w,0)
-   shade.addColorStop(0,'#030406dc');shade.addColorStop(.58,'#03040614');shade.addColorStop(1,'#03040666')
-   g.fillStyle=shade;g.fillRect(0,0,w,h)
+   const c=ref.current,dpr=Math.min(2,window.devicePixelRatio||1)
+   c.width=Math.round(innerWidth*dpr)
+   c.height=Math.round(innerHeight*dpr)
+   paintSky(c,sky)
  }
- for(let i=0;i<w*h/(sky?600:240);i++){
- let x=hash(i)*w,y=hash(i+55231)*h,s=hash(i+432)**7*1.45+.32
- g.fillStyle=i%4?'#e1eaff':'#ffd9b5';g.globalAlpha=hash(i+602)*.72
- if(i%199===0){g.shadowColor='#aacbff';g.shadowBlur=9;g.globalAlpha=.95;g.fillRect(x-5,y,11,.75);g.fillRect(x,y-5,.75,11);s=2.7}
- g.beginPath();g.arc(x,y,s*.7,0,7);g.fill();g.shadowBlur=0
- }}
- paint();addEventListener('resize',paint);return()=>{active=false;removeEventListener('resize',paint)}},[])
- return <canvas className="stars" ref={ref}/>
+ function resize(){
+   cancelAnimationFrame(frame)
+   frame=requestAnimationFrame(paint)
+ }
+ paint();addEventListener('resize',resize)
+ return()=>{active=false;cancelAnimationFrame(frame);removeEventListener('resize',resize)}
+ },[])
+ return <canvas aria-hidden="true" className="stars" ref={ref}/>
 }

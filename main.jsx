@@ -13,9 +13,12 @@ import {ArrowLeftRight,MoveHorizontal,Shuffle,Maximize2,Minimize2} from 'lucide-
 import {maps,photos} from './assets'
 import {Profile,CopyLink,Compare,Catalog,SkyMap,slug,linked} from './FieldGuide'
 import {route,tours} from './journeys'
-import {ChevronDown,Sparkles} from 'lucide-react'
+import {ChevronDown,Sparkles,Camera,Check} from 'lucide-react'
 import Discover,{DiscoverPanel} from './Discover.jsx'
 import {duration,physics,fixed,dir,find} from './guide'
+
+import Postcard from './Postcard.jsx'
+import './finish.css'
 
 const config=import.meta.env.VITE_FIREBASE_CONFIG
 const num=n=>n.toLocaleString('en-US',{maximumSignificantDigits:4})
@@ -31,6 +34,12 @@ function App(){
  const [saved,save]=state(JSON.parse(localStorage.getItem('saved')||'[]')),[loc,place]=state(null),[finding,setFinding]=state(false),[status,setStatus]=state('Saved on this device'),[msg,message]=state('')
  const cloud=useRef(),rail=useRef(),modal=useRef(),changed=useRef(false)
  const b=bodies.find(o=>o.name===name),fav=saved.includes(name),{km,alt,az,ra,dec}=observe(b,date,loc,A)
+ const [notice,announce]=state('')
+ useEffect(()=>{
+   if(!notice)return
+   const timeout=setTimeout(()=>announce(''),1800)
+   return()=>clearTimeout(timeout)
+ },[notice])
  const [tour,setTour]=state(null),tourShelf=useRef(null)
  const path=route(name,tour)
  function browseTours(){
@@ -41,6 +50,7 @@ function App(){
    })
  }
  function visit(n,sequence=null,keepFull=false){
+  announce('')
   if(name!==n)history.pushState(null,'','#'+slug(n))
   setTour(sequence);choose(n);open('');setZoom(1);expand(keepFull)
   if(!keepFull)window.scrollTo({top:0,behavior:'instant'})
@@ -68,6 +78,7 @@ function App(){
  },[name,panel,tour,full])
  function show(p){open(p)}
  function toggle(){
+ announce(fav?'Removed from saved':'Saved to collection')
  let next=fav?saved.filter(n=>n!==name):[...saved,name]
  changed.current=true;save(next);localStorage.setItem('saved',JSON.stringify(next))
  cloud.current?.write(next).catch(()=>setStatus('Sync failed · Saved locally'))
@@ -85,8 +96,18 @@ function App(){
  useEffect(()=>{
    const row=rail.current,active=row.querySelector('.active')
    if(!active)return
-   const frame=row.getBoundingClientRect(),tile=active.getBoundingClientRect()
-   row.scrollBy({left:tile.left-frame.left+(tile.width-frame.width)/2,behavior:'smooth'})
+   const scroll=animate=>{
+     const frame=row.getBoundingClientRect(),tile=active.getBoundingClientRect()
+     row.scrollBy({left:tile.left-frame.left+(tile.width-frame.width)/2,
+       behavior:animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'instant'})
+   }
+   scroll(row.dataset.ready==='yes')
+   row.dataset.ready='yes'
+   const resize=new ResizeObserver(()=>{if(row.clientWidth!==Number(row.dataset.width)){
+     row.dataset.width=row.clientWidth;scroll(false)
+   }})
+   resize.observe(row)
+   return ()=>resize.disconnect()
  },[name,tour,full])
  const watcher=useRef(null)
  function stopLocation(){
@@ -128,22 +149,30 @@ function App(){
  <nav className="primaryNav"><button className="on" onClick={()=>show('Catalog')}><Telescope/>Explore</button><button onClick={()=>show('Discover')}><Sparkles/>Discover</button><button onClick={()=>show('Sky map')}><Compass/>Sky map</button><button onClick={()=>show('Compare')}><ArrowLeftRight/>Compare</button><button onClick={()=>show('Saved')}><Bookmark/>Saved</button></nav>
  <div className="tools"><button aria-label="Search catalog" onClick={()=>show('Catalog')}><Search/></button><button className={'pill geo '+(loc?'tracking':'')} onClick={()=>locationPanel()}>{loc?<LocateFixed/>:<MapPin/>}{loc?'Live location':finding?'Locating…':msg?'Location off':'Use my location'}</button></div></header>
  {tour&&<div className="tourBar" aria-live="polite"><div><small>{tour.title} · {path.index+1} / {path.names.length}</small><p>{path.tip}</p></div><button className="pill" onClick={path.last?finishTour:()=>setTour(null)}>{path.last?'More tours':'Exit tour'}{path.last?<ChevronDown/>:<X/>}</button></div>}
- <main className={full?'immersive':''}>
+ <main style={{'--tint':'#'+b.color}} className={full?'immersive':''}>
  {full&&<div className="fullLabel"><small>{b.type}</small><h2>{name}</h2></div>}
  <div ref={scene} className={'scene'+(zoom>1?' zoomed':'')} aria-label="Telescope. Scroll, pinch or double tap to zoom. Drag to pan when magnified.">
- <div className="scope">{Array.from({length:120},(_,i)=><i key={i} style={{transform:'rotate('+i*3+'deg)'}}/>)}</div>
+ <div className="scope" aria-hidden="true">{Array.from({length:120},(_,i)=><i key={i} style={{transform:'rotate('+i*3+'deg)'}}/>)}</div>
  <div className="model" key={name} style={{scale:zoom,translate:pan,transform:b.galaxy?'none':undefined}}><Body b={b} rotate={!!maps[name]}/></div>
  </div>
- <div className="coordinates"><span>RA {Math.floor(ra/15)}h {String(Math.floor(ra*4%60)).padStart(2,'0')}m</span><span>DEC {dec>0?'+':''}{dec.toFixed(2)}°</span></div>
+ <div className="coordinates"><span title="Right ascension">RA {Math.floor(ra/15)}h {String(Math.floor(ra*4%60)).padStart(2,'0')}m</span><span title="Declination">DEC {dec>0?'+':''}{dec.toFixed(2)}°</span></div>
  <div className="sceneHint"><MoveHorizontal/>{zoom>1?'Drag to pan · Double tap to reset':(maps[name]?'Drag to rotate · ':b.galaxy?'ESA/Hubble · ':photos[name]?'NASA imagery · ':'')+'Scroll or pinch to zoom'}</div>
  <section><small><em/>{b.type} <b>·</b> {b.galaxy?'Beyond the Milky Way':b.ly?'Milky Way':'Solar System'}</small>
- <h1 aria-live="polite" className={name.length>8?'long':''}>{name}</h1>
+ <h1 key={name} aria-live="polite" className={name.length>8?'long':''}>{name}</h1>
  <div className="dataRow">{stats.map(([label,value])=><div key={label}><div className="label">{label}</div><strong>{value}</strong></div>)}</div>
  <div className="label">Distance from {loc?'your location':'Earth'}</div>
- <div className="distance"><Orbit/>{distance(km,unit)}<select aria-label="Distance units" value={unit} onChange={e=>setUnit(e.target.value)}>{['Auto','km','mi','AU','ly'].map(u=><option key={u}>{u}</option>)}</select></div>
+ <div className="distance"><Orbit/><span>{distance(km,unit)}</span><select aria-label="Distance units" value={unit} onChange={e=>setUnit(e.target.value)}>{['Auto','km','mi','AU','ly'].map(u=><option key={u}>{u}</option>)}</select></div>
  <p className="light"><Clock3/>Light travel time · {duration(km/299792.458)}</p>
  {loc&&<button className="where" onClick={()=>show('Sky map')}><Compass/>{Math.abs(alt).toFixed(1)}° {alt>=0?'above':'below'} horizon · {dir(az)} {Math.round(az)}°</button>}
- <div className="actions"><button className="gold" onClick={()=>show(name)}>View details <ArrowUpRight/></button><button className="round" aria-label={fav?'Unsave':'Save'} onClick={toggle}><Bookmark fill={fav?'#efc892':'none'}/></button><CopyLink b={b}/></div>
+ <div className="actions">
+   <button className="gold" onClick={()=>show(name)}>View details <ArrowUpRight/></button>
+   <button className="round" title={fav?'Unsave':'Save'} aria-label={fav?'Unsave':'Save'} aria-pressed={fav} onClick={toggle}>
+    <Bookmark fill={fav?'currentColor':'none'}/>
+    {notice&&<span className="toast" role="status"><Check/>{notice}</span>}
+   </button>
+   <button className="round camera" aria-label="Create postcard" title="Create postcard" onClick={()=>show('Postcard')}><Camera/></button>
+   <CopyLink key={name} b={b}/>
+ </div>
  </section>
  <div className="mobileStep"><button aria-label={'Previous object · '+path.at(-1)} onClick={()=>advance(-1)}><ChevronLeft/>Prev</button><span>{path.index+1} / {path.names.length}</span><button aria-label={'Next object · '+path.at(1)} onClick={()=>advance(1)}>Next<ChevronRight/></button></div>
  <aside><button aria-label={full?'Exit telescope':'Expand telescope'} title={full?'Exit telescope':'Expand telescope'} onClick={()=>{expand(!full);setZoom(1)}}>{full?<Minimize2/>:<Maximize2/>}</button><button title="Zoom in" disabled={zoom>=8} aria-label="Zoom in" onClick={()=>setZoom(Math.min(8,zoom*1.5))}><Plus/></button><output>{Number(zoom.toFixed(2))}×</output><button title="Zoom out" disabled={zoom<=.5} aria-label="Zoom out" onClick={()=>setZoom(Math.max(.5,zoom/1.5))}><Minus/></button><button title="Reset zoom" aria-label="Reset zoom" onClick={()=>setZoom(1)}><Scan/></button></aside>
@@ -151,12 +180,12 @@ function App(){
  </main>
  <div className="objectShelf">
  <div className="row exploreRow">
- <div className="browseGroup"><button className="browseTitle" onClick={()=>show('Catalog')}><Orbit/>Explore the sky<ChevronRight/></button><span className="upNext" aria-live="polite">{path.index+1} / {path.names.length} <b>·</b> Next up <strong>{path.at(1)}</strong></span></div>
+ <div className="browseGroup"><button className="browseTitle" onClick={()=>show('Catalog')}><Orbit/>Explore the sky<ChevronRight/></button><span className="upNext" aria-live="polite">{String(path.index+1).padStart(2,'0')} / {String(path.names.length).padStart(2,'0')}<span className="positionTrack"><i style={{width:(path.index+1)/path.names.length*100+'%'}}/></span></span></div>
  <div className="railActions"><button className="tourLink" onClick={browseTours}>Guided tours <ChevronDown/></button><button onClick={()=>show('Galaxies')}>Galaxies</button><button aria-label="Surprise me" title="Surprise me" onClick={()=>advance(1+Math.floor(Math.random()*(path.names.length-1)))}><Shuffle/></button><button onClick={()=>show('Catalog')}>View all {bodies.length} <ArrowUpRight/></button></div>
  </div>
  <div className="strip">
  <button className="step prev" title={'Previous · '+path.at(-1)} aria-label={'Previous · '+path.at(-1)} onClick={()=>advance(-1)}><ChevronLeft/><span>Previous</span></button>
- <div ref={rail} className="rail">{path.names.map(n=><button key={n} aria-current={name===n?'true':undefined} className={name===n?'active':''} onClick={()=>visit(n,tour)}><Body b={find(n)} small/>{n}</button>)}</div>
+ <div ref={rail} className="rail">{path.names.map(n=><button key={n} aria-current={name===n?'true':undefined} style={{'--tint':'#'+find(n).color}} className={name===n?'active':''} onClick={()=>visit(n,tour)}><Body b={find(n)} small/><span>{n}</span></button>)}</div>
  <button className="step next" title={'Next · '+path.at(1)} aria-label={'Next · '+path.at(1)} onClick={()=>advance(1)}><ChevronRight/><span>Next</span></button>
  </div>
  </div>
@@ -164,7 +193,7 @@ function App(){
  <div id="tours" className="tours" ref={tourShelf} tabIndex={-1} role="region" aria-label="Guided tours">
  <div className="tourHeader"><div><small><Orbit/> Explore by theme</small><h2>Guided tours</h2></div><button className="pill" onClick={()=>show('Sky map')}><Compass/>Sky map</button></div>
  <div className="tourGrid">{tours.map(t=><button className="tourCard" key={t.title} onClick={()=>visit(t.stops[0][0],t)}>
- <div className="tourArt"><Body b={find(t.cover)} small detail/></div>
+ <div className="tourArt" style={{'--tint':'#'+find(t.cover).color}}><Body b={find(t.cover)} small detail/></div>
  <small>{t.stops.length} stops</small><h3>{t.title}</h3><p>{t.intro}</p>
  <strong>Start tour <ArrowUpRight/></strong></button>)}</div>
  </div>
@@ -172,6 +201,7 @@ function App(){
  <dialog aria-label={panel} className={panel==='Sky map'&&'wide'||''} ref={modal} onCancel={()=>open('')} onClick={e=>{if(e.target===modal.current)open('')}}><article>
  <div className="row"><h2>{panel}</h2><button aria-label="Close" onClick={()=>open('')}><X/></button></div>
  <DiscoverPanel {...{panel,show,status}}/>
+ {panel==='Postcard'&&<Postcard b={b} source={scene.current.querySelector('canvas')} distance={distance(km,unit)} travel={duration(km/299792.458)} local={!!loc} date={date} filename={slug(name)+'-postcard.png'}/>}
  {panel===name&&<Profile {...context}/>}
  {panel==='Compare'&&<Compare {...context}/>}
  {['Catalog','Saved','Galaxies'].includes(panel)&&<Catalog key={panel} {...{date,A,loc,saved,status,panel,select}}/>}

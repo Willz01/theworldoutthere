@@ -70,12 +70,14 @@ body:has(.immersive) .discovery{visibility:hidden}
 .disPanel .line{font-size:17px;padding:22px 4px;gap:15px}
 .disPanel .line>svg,.disPanel kbd{color:var(--gold)}
 .siteFoot{position:relative;isolation:isolate;padding:0 5%;overflow:hidden;background:linear-gradient(transparent 8%,#05070bf5 37%,#030408)}
-.earthLimb{height:clamp(105px,11vw,240px);position:relative;z-index:-1}
-.earthLimb:before{content:'';background:radial-gradient(ellipse at 50% 100%,#ffdbab85,#648cf64a 32%,transparent 69%);position:absolute;inset:0 -10% 12%}
-.earthLimb i{position:absolute;top:64%;width:142%;left:-21%;height:44vw;border-radius:50%;box-shadow:0 -1px 1px #bde0ff,0 -3px 10px #669ef6,0 -14px 70px #5189f658;background:radial-gradient(ellipse at 50% 0%,#20345a -1%,#05070c 16%,#030408 60%)}
+/* Center the glow on the horizon and fade it fully before every edge.
+   Round only the top of the globe so the lower arc never rises into the footer. */
+.earthLimb{height:clamp(105px,11vw,240px);position:relative;z-index:-1;pointer-events:none;--curve:min(22vw,460px)}
+.earthLimb:before{content:'';position:absolute;inset:0 -12% -28%;background:radial-gradient(ellipse 50% 50% at center,#ffdbab85,#648cf64a 44%,transparent 100%)}
+.earthLimb i{position:absolute;top:64%;width:142%;left:-21%;height:max(1000px,44vw);border-radius:50% 50% 0 0 / var(--curve) var(--curve) 0 0;box-shadow:0 -1px 1px #bde0ff,0 -3px 10px #669ef6,0 -14px 70px #5189f658;background:radial-gradient(ellipse 50% var(--curve) at 50% 0%,#20345a,#05070c 22%,#030408 85%)}
 .earthLimb:after{content:'';position:absolute;inset:38% 19% 10%;background:radial-gradient(ellipse,#fff5c8 0%,#ffb56666 10%,#ffab6122 23%,transparent 55%);mix-blend-mode:screen}
 .footInside,.footBase{position:relative}
-.footInside{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:4%;padding:40px 0 52px}
+.footInside{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:4%;padding:clamp(40px,calc(5vw - 33px),82px) 0 52px}
 .footInside .brand{font-size:clamp(20px,1.9vw,34px);white-space:nowrap;gap:8px}
 .footInside .brand img{width:42px}
 .footIntro p{font-size:14px;color:#a6afbb;max-width:36ch;margin:15px 0 21px}
@@ -129,7 +131,7 @@ body:has(.immersive) .discovery{visibility:hidden}
  .footInside>div:last-child{grid-column:1/-1;display:flex;align-items:flex-start;column-gap:18px;flex-wrap:wrap;border-top:1px solid var(--edge);padding-top:12px}
  .footInside>div:last-child small{width:100%}
  .footBase{font-size:12px}
- .earthLimb i{height:55vw}
+ .earthLimb{--curve:27.5vw}
  .tourCard .tourArt canvas{width:110%;max-width:110%}
 }
 @media(max-width:440px){.primaryNav button svg{display:none}.primaryNav button{font-size:12px}}
