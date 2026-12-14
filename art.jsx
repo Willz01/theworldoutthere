@@ -9,10 +9,10 @@ function noise(x,y){
  return (hash(k)*(1-x)+hash(k+1)*x)*(1-y)+(hash(k+311)*(1-x)+hash(k+312)*x)*y
 }
 function cloud(x,y){let s=0;for(let i=1;i<=64;i*=2)s+= (noise(x*i,y*i)-.5)/i**.69;return s}
-function draw(c,b,small,src){
+function draw(c,b,small,src,angle=0,fast=false){
 
- const ctx=c.getContext('2d'),n=b.name,sat=n==='Saturn',j=n==='Jupiter',star=b.ly&&b.ly<1000||n==='Sun',deep=b.ly>1000
- const w=c.width=small?240:1920,h=c.height=w*.65,r=w/(sat?4.8:3.6),rgb=b.color.match(/../g).map(a=>parseInt(a,16))
+ const ctx=c.getContext('2d'),n=b.name,sat=n==='Saturn',j=n==='Jupiter',star=b.ly&&b.ly<1000&&!/Pleiades|Nebula/.test(n)||n==='Sun',deep=/Nebula|Center|Pleiades/.test(n)
+ const w=c.width=small?240:fast?640:1920,h=c.height=w*.65,r=w/(sat?4.8:3.6),rgb=b.color.match(/../g).map(a=>parseInt(a,16))
  if(src&&photos[n]){photo(ctx,src,deep,w,h);return}
  const pixels=src&&mapPixels(src)
  const tilt=sat?.285:j?.06:n==='Uranus'?.72:n==='Mars'?.18:0
@@ -48,7 +48,7 @@ function draw(c,b,small,src){
    const vy=y/(sat?.91:j?.94:1)
    const latitude=Math.asin(Math.max(-1,Math.min(1,vy*axial-z*tilt)))
    const longitude=Math.atan2(x,z*axial+vy*tilt)
-   const tx=((.5+longitude/(2*Math.PI)+(j?.09:0))%1)*(src.width-1)
+   const tx=((2.5+angle%1+longitude/(2*Math.PI)+(j?.09:0))%1)*(src.width-1)
    const ty=(.5+latitude/Math.PI)*(src.height-1)
    const ix=Math.floor(tx),iy=Math.floor(ty),fx=tx-ix,fy=ty-iy
    const top=(iy*src.width+ix)*4,bot=top+4*src.width
@@ -95,13 +95,35 @@ function draw(c,b,small,src){
    ctx.restore()
  }
 }
-export function Body({b,small=false}){
+export function Body({b,small=false,rotate=false}){
  const ref=useRef()
  useEffect(()=>{
    let active=true
    const c=ref.current
+   let current=null,angle=0,start=null,frame
+   function down(e){
+     if(!current||!e.isPrimary||e.button!==0)return
+     c.setPointerCapture(e.pointerId)
+     start={x:e.clientX,angle}
+   }
+   function move(e){
+     if(!start||!e.isPrimary)return
+     angle=start.angle-(e.clientX-start.x)/c.clientWidth
+     if(!frame)frame=requestAnimationFrame(()=>{draw(c,b,false,current,angle,true);frame=null})
+   }
+   function end(){
+     if(!start)return
+     cancelAnimationFrame(frame);frame=null;start=null
+     draw(c,b,false,current,angle)
+   }
+   if(rotate){
+     c.onpointerdown=down;c.onpointermove=move
+     c.onlostpointercapture=end
+     c.ondblclick=()=>{if(current){angle=0;draw(c,b,false,current)}}
+   }
    const show=src=>{
      if(!active)return
+     current=src
      if(small){
        const key=b.name+(src?'map':'preview')
        if(!cache.has(key)){
@@ -122,10 +144,10 @@ export function Body({b,small=false}){
      })
      observer.observe(c)
    }else load()
-   return ()=>{active=false;observer?.disconnect()}
- },[b,small])
- const glow=b.ly||b.name==='Sun',deep=b.ly>1000
- return <canvas aria-label={b.name+' illustration'} style={{mixBlendMode:photos[b.name]?'screen':undefined,filter:glow&&!deep?'drop-shadow(0 0 '+(small?5:28)+'px #'+b.color+'99) drop-shadow(0 0 '+(small?10:62)+'px #'+b.color+'55)':undefined}} ref={ref}/>
+   return ()=>{active=false;observer?.disconnect();cancelAnimationFrame(frame);c.onpointerdown=c.onpointermove=c.onlostpointercapture=c.ondblclick=null}
+ },[b,small,rotate])
+ const glow=b.ly||b.name==='Sun',deep=/Nebula|Center|Pleiades/.test(b.name)
+ return <canvas className={rotate?"rotatable":""} aria-label={b.name+' illustration'} style={{mixBlendMode:photos[b.name]?'screen':undefined,filter:glow&&!deep?'drop-shadow(0 0 '+(small?5:28)+'px #'+b.color+'99) drop-shadow(0 0 '+(small?10:62)+'px #'+b.color+'55)':undefined}} ref={ref}/>
 }
 export function Stars(){
  const ref=useRef()

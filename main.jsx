@@ -6,6 +6,11 @@ import {bodies,observe,AU,LY} from './sky'
 import {Body,Stars} from './art'
 import {follow} from './location'
 import './style.css'
+import './observatory.css'
+import {ArrowLeftRight,MoveHorizontal,Shuffle,Maximize2,Minimize2} from 'lucide-react'
+import {maps,photos} from './assets'
+import {Profile,CopyLink,Compare,Catalog,SkyMap,slug,linked} from './FieldGuide'
+import {duration,physics,fixed,dir} from './guide'
 
 const config=import.meta.env.VITE_FIREBASE_CONFIG
 const num=n=>n.toLocaleString('en-US',{maximumSignificantDigits:4})
@@ -14,21 +19,33 @@ function distance(km,unit){
  if(unit==='km')return Math.round(km).toLocaleString('en-US')+' km'
  return num(km/({km:1,mi:1.609344,AU,ly:LY}[unit]))+' '+unit
 }
-function Chart({loc,date,A,select}){
- const points=bodies.filter(b=>b.type!=='Moon of Jupiter').map(b=>({...b,...observe(b,date,loc,A)})).filter(b=>b.alt>=0)
- return <><p>Your local sky · North up, east left. The rim is the horizon. Jupiter represents its moons.</p><svg viewBox="-110 -110 220 220" className="chart">
- {[30,60,90].map(r=><circle key={r} r={r} fill="none" stroke="#424751" strokeWidth=".4"/>)}
- <text y="-96">N</text><text x="-99">E</text><text x="99">W</text><text y="102">S</text>
- {points.map(({name,color,alt,az})=><g key={name} transform={'translate('+((alt-90)*Math.sin(az*Math.PI/180))+','+((alt-90)*Math.cos(az*Math.PI/180))+')'} onClick={()=>select(name)}><circle r="2" fill={'#'+color}/><text y="-4">{name}</text></g>)}</svg>
- {points.sort((a,b)=>b.alt-a.alt).map(p=><button className="line" key={p.name} onClick={()=>select(p.name)}>{p.name}<span>{p.alt.toFixed(1)}° high · {p.az.toFixed(1)}° az</span></button>)}</>
-}
 function App(){
- const [name,choose]=state('Saturn'),[panel,open]=state(''),[q,query]=state(''),[zoom,setZoom]=state(1),[unit,setUnit]=state('Auto'),[date,time]=state(new Date()),[A,engine]=state(null)
+ const [name,choose]=state(linked),[panel,open]=state(''),[full,expand]=state(false),[zoom,setZoom]=state(1),[unit,setUnit]=state('Auto'),[date,time]=state(new Date()),[A,engine]=state(null)
  const [saved,save]=state(JSON.parse(localStorage.getItem('saved')||'[]')),[loc,place]=state(null),[finding,setFinding]=state(false),[status,setStatus]=state('Saved on this device'),[msg,message]=state('')
  const cloud=useRef(),rail=useRef(),modal=useRef(),changed=useRef(false)
- const b=bodies.find(o=>o.name===name),fav=saved.includes(name),{km,alt,az}=observe(b,date,loc,A)
- function select(n){choose(n);open('');setZoom(1)}
- function show(p){query('');open(p)}
+ const b=bodies.find(o=>o.name===name),fav=saved.includes(name),{km,alt,az,ra,dec}=observe(b,date,loc,A)
+ function select(n){
+  if(name!==n)history.pushState(null,'','#'+slug(n))
+  choose(n);open('');setZoom(1);expand(false)
+ }
+ function advance(step){select(bodies[(bodies.indexOf(b)+bodies.length+step)%bodies.length].name)}
+ useEffect(()=>{
+   function back(){choose(linked());open('');setZoom(1);expand(false)}
+   function keys(e){
+     if(e.target.closest?.('input,select,textarea')||e.ctrlKey||e.metaKey||e.altKey||panel)return
+     if(e.key==='Escape'){expand(false);setZoom(1)}
+     if(e.key==='/'){e.preventDefault();show('Catalog')}
+     if(e.key==='ArrowRight')advance(1)
+     if(e.key==='ArrowLeft')advance(-1)
+     if(e.key==='+'||e.key==='=')setZoom(z=>Math.min(3,z+.25))
+     if(e.key==='-')setZoom(z=>Math.max(.5,z-.25))
+   }
+   window.addEventListener('keydown',keys)
+   window.addEventListener('hashchange',back)
+   document.title=name+' · The World Out Here'
+   return()=>{window.removeEventListener('keydown',keys);window.removeEventListener('hashchange',back)}
+ },[name,panel])
+ function show(p){open(p)}
  function toggle(){
  let next=fav?saved.filter(n=>n!==name):[...saved,name]
  changed.current=true;save(next);localStorage.setItem('saved',JSON.stringify(next))
@@ -43,7 +60,7 @@ function App(){
  }).catch(()=>setStatus('Cloud unavailable · Saved locally'))
  let id=setInterval(()=>time(new Date()),30000)
  return()=>clearInterval(id)},[])
- useEffect(()=>{if(panel){modal.current.showModal();modal.current.scrollTop=0}else modal.current.close()},[panel])
+ useEffect(()=>{if(panel){if(!modal.current.open)modal.current.showModal();modal.current.scrollTop=0}else modal.current.close()},[panel])
  useEffect(()=>{
    const row=rail.current,active=row.querySelector('.active')
    if(!active)return
@@ -75,43 +92,50 @@ function App(){
    if(localStorage.getItem('followSky')==='yes')requestLocation()
    return ()=>watcher.current?.()
  },[])
- function locationPanel(sky){
-   open(sky?'Sky map':'Live location')
+ function locationPanel(){
+   open('Live location')
    if(!loc&&!finding&&!msg)requestLocation()
  }
  
- const list=bodies.filter(o=>(panel!=='Saved'||saved.includes(o.name))&&(o.name+' '+o.type+(o.ly&&o.ly<1000?' star sun':'')).toLowerCase().includes(q.toLowerCase()))
+ const phys=physics[name],star=fixed[name]
+ const stats=phys?[['Diameter',b.size.toLocaleString('en-US')+' km'],['Temperature',b.temp+' °C'],['Rotation',phys[3].split(' ·')[0]]]:[['Constellation',star[1]],['Magnitude',star[3].split(' ·')[0]],[b.temp?'Temperature':'Catalog',b.temp?b.temp+' °C':star[0].split(' ·')[0]]]
+ const context={b,A,date,loc,select,fav,toggle,show}
  return <>
  <Stars/>
  <header><div className="brand"><img src={orbitLogo} alt=""/>The World Out Here</div>
- <nav><button className="on" onClick={()=>select('Saturn')}><Telescope/>Explore</button><button onClick={()=>locationPanel(true)}><Compass/>Sky map</button><button onClick={()=>show('Saved')}><Bookmark/>Saved</button></nav>
- <div className="tools"><button aria-label="Search catalog" onClick={()=>show('Catalog')}><Search/></button><button className={'pill geo '+(loc?'tracking':'')} onClick={()=>locationPanel(false)}>{loc?<LocateFixed/>:<MapPin/>}{loc?'Live location':finding?'Locating…':msg?'Location off':'Use my location'}</button></div></header>
- <main>
- <div className="scene" onWheel={e=>setZoom(z=>Math.max(.5,Math.min(3,z-Math.sign(e.deltaY)*.1)))}>
+ <nav><button className="on" onClick={()=>{expand(false);setZoom(1);open('')}}><Telescope/>Explore</button><button onClick={()=>show('Sky map')}><Compass/>Sky map</button><button onClick={()=>show('Compare')}><ArrowLeftRight/>Compare</button><button onClick={()=>show('Saved')}><Bookmark/>Saved</button></nav>
+ <div className="tools"><button aria-label="Search catalog" onClick={()=>show('Catalog')}><Search/></button><button className={'pill geo '+(loc?'tracking':'')} onClick={()=>locationPanel()}>{loc?<LocateFixed/>:<MapPin/>}{loc?'Live location':finding?'Locating…':msg?'Location off':'Use my location'}</button></div></header>
+ <main className={full?'immersive':''}>
+ {full&&<div className="fullLabel"><small>{b.type}</small><h2>{name}</h2></div>}
+ <div className="scene" onWheel={e=>{if(full||e.ctrlKey)setZoom(z=>Math.max(.5,Math.min(3,z-Math.sign(e.deltaY)*.1)))}}>
  <div className="scope">{Array.from({length:120},(_,i)=><i key={i} style={{transform:'rotate('+i*3+'deg)'}}/>)}</div>
- <div className="model" key={name} style={{scale:zoom}}><Body b={b}/></div>
+ <div className="model" key={name} style={{scale:zoom}}><Body b={b} rotate={!!maps[name]}/></div>
  </div>
+ <div className="coordinates"><span>RA {Math.floor(ra/15)}h {String(Math.floor(ra*4%60)).padStart(2,'0')}m</span><span>DEC {dec>0?'+':''}{dec.toFixed(2)}°</span></div>
+ <div className="sceneHint">{maps[name]?<><MoveHorizontal/>Drag to rotate</>:photos[name]?'NASA imagery':'Stellar illustration'}</div>
  <section><small><em/>{b.type} <b>·</b> {b.ly?'Milky Way':'Solar System'}</small>
  <h1 className={name.length>8?'long':''}>{name}</h1>
+ <div className="dataRow">{stats.map(([label,value])=><div key={label}><div className="label">{label}</div><strong>{value}</strong></div>)}</div>
  <div className="label">Distance from {loc?'your location':'Earth'}</div>
  <div className="distance"><Orbit/>{distance(km,unit)}<select aria-label="Distance units" value={unit} onChange={e=>setUnit(e.target.value)}>{['Auto','km','mi','AU','ly'].map(u=><option key={u}>{u}</option>)}</select></div>
- <p className="light"><Clock3/>Light travel time · {km>LY?num(km/LY)+' years':km<1e6?num(km/299792.458)+' sec':Math.floor(km/1079252820)+'h '+Math.floor(km/17987547.48%60)+'m'}</p>
- <div className="actions"><button className="gold" onClick={()=>show(name)}>View details <ArrowUpRight/></button><button className="round" aria-label={fav?'Unsave':'Save'} onClick={toggle}><Bookmark fill={fav?'#efc892':'none'}/></button></div>
+ <p className="light"><Clock3/>Light travel time · {duration(km/299792.458)}</p>
+ {loc&&<button className="where" onClick={()=>show('Sky map')}><Compass/>{Math.abs(alt).toFixed(1)}° {alt>=0?'above':'below'} horizon · {dir(az)} {Math.round(az)}°</button>}
+ <div className="actions"><button className="gold" onClick={()=>show(name)}>View details <ArrowUpRight/></button><button className="round" aria-label={fav?'Unsave':'Save'} onClick={toggle}><Bookmark fill={fav?'#efc892':'none'}/></button><CopyLink b={b}/></div>
  </section>
- <aside><button aria-label="Zoom in" onClick={()=>setZoom(Math.min(3,zoom+.25))}><Plus/></button>{zoom.toFixed(1)}×<button aria-label="Zoom out" onClick={()=>setZoom(Math.max(.5,zoom-.25))}><Minus/></button><button aria-label="Reset zoom" onClick={()=>setZoom(1)}><Scan/></button></aside>
+ <aside><button aria-label={full?'Exit telescope':'Expand telescope'} title={full?'Exit telescope':'Expand telescope'} onClick={()=>{expand(!full);setZoom(1)}}>{full?<Minimize2/>:<Maximize2/>}</button><button aria-label="Zoom in" onClick={()=>setZoom(Math.min(3,zoom+.25))}><Plus/></button>{zoom.toFixed(1)}×<button aria-label="Zoom out" onClick={()=>setZoom(Math.max(.5,zoom-.25))}><Minus/></button><button aria-label="Reset zoom" onClick={()=>setZoom(1)}><Scan/></button></aside>
+ {full&&<div className="fullControls"><button aria-label="Previous target" onClick={()=>{advance(-1);expand(true)}}><ChevronLeft/></button><button onClick={()=>show(name)}>View details <ArrowUpRight/></button><button aria-label="Next target" onClick={()=>{advance(1);expand(true)}}><ChevronRight/></button></div>}
  </main>
- <footer><div className="row"><small><Orbit/> Explore nearby</small><button onClick={()=>show('Catalog')}>View all <ArrowUpRight/></button></div>
+ <footer><div className="row"><small><Orbit/> Explore nearby</small><div className="railActions"><button aria-label="Surprise me" title="Surprise me" onClick={()=>advance(1+Math.floor(Math.random()*(bodies.length-1)))}><Shuffle/></button><button onClick={()=>show('Catalog')}>View all {bodies.length} <ArrowUpRight/></button></div></div>
  <div className="strip"><button className="round" aria-label="Previous objects" onClick={()=>rail.current.scrollBy({left:-400,behavior:'smooth'})}><ChevronLeft/></button>
  <div ref={rail} className="rail">{bodies.map(o=><button key={o.name} className={name===o.name?'active':''} onClick={()=>select(o.name)}><Body b={o} small/>{o.name}</button>)}</div>
  <button className="round" aria-label="Next objects" onClick={()=>rail.current.scrollBy({left:400,behavior:'smooth'})}><ChevronRight/></button></div></footer>
- <dialog ref={modal} onCancel={()=>open('')} onClick={e=>{if(e.target===modal.current)open('')}}><article>
+ <dialog aria-label={panel} className={panel==='Sky map'&&'wide'||''} ref={modal} onCancel={()=>open('')} onClick={e=>{if(e.target===modal.current)open('')}}><article>
  <div className="row"><h2>{panel}</h2><button aria-label="Close" onClick={()=>open('')}><X/></button></div>
- {panel===name&&<><small>{b.type}</small><p>{b.info}</p>
- {Object.entries({'Distance':distance(km,'km'),'Light-years':distance(km,'ly'),'Discovery':b.discovery,'Diameter':b.size&&'≈ '+b.size.toLocaleString()+' km','Temperature':b.temp&&b.temp+' °C','Orbital period':b.period,'Altitude / azimuth':loc&&alt.toFixed(2)+'° / '+az.toFixed(2)+'°','Observed at':date.toUTCString()}).map(([k,v])=>v&&<div className="line" key={k}>{k}<span>{v}</span></div>)}
- <p>{b.type==='Moon of Jupiter'&&!A?'Offline estimate uses Jupiter’s center.':b.ly?'Approximate catalog values and fixed J2000 coordinates.':A?'Astronomy Engine ephemeris.':'Approximate orbital model. Perturbations omitted.'} Illustrative lighting, orientation and scale. Temperatures are approximate surface, photosphere or atmospheric values.</p><p className="credit">Rendered maps adapted from <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noreferrer">Solar System Scope</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>). Galileo and Spitzer imagery from NASA/JPL, DLR and Caltech. Other stars are artist’s impressions.</p><button className="gold" onClick={toggle}>{fav?'Remove from saved':'Save object'}</button></>}
- {['Catalog','Saved'].includes(panel)&&<>{panel==='Saved'&&<p>{status}</p>}<input type="search" placeholder="Search planets, stars and more" value={q} onChange={e=>query(e.target.value)}/>{list.map(o=><button key={o.name} className="line" onClick={()=>select(o.name)}><Body small b={o}/>{o.name}<span>{distance(observe(o,date,loc,A).km,'Auto')}</span></button>)}{!list.length&&<p>{q?'No matching objects.':'Use the bookmark beside View details to save an object.'}</p>}</>}
- {panel==='Sky map'&&loc&&<Chart {...{loc,date,A,select}}/>}
- {(panel==='Live location'||(panel==='Sky map'&&!loc))&&<>
+ {panel===name&&<Profile {...context}/>}
+ {panel==='Compare'&&<Compare {...context}/>}
+ {['Catalog','Saved'].includes(panel)&&<Catalog key={panel} {...{date,A,loc,saved,status,panel,select}}/>}
+ {panel==='Sky map'&&<SkyMap {...context} {...{requestLocation,finding,msg}}/>}
+ {panel==='Live location'&&<>
  <p role="status">{loc?'Your sky and nearby distances follow your device while this page is open.':finding?'Allow location access in your browser to see the sky above you.':msg||'Use your device’s location to see your local sky.'}</p>
  <p>Your position stays on this device. {loc?'':'Distances use Earth’s center until a location is available.'}</p>
  {!loc&&!finding&&<button className="gold" onClick={requestLocation}><LocateFixed/>Try again</button>}

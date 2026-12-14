@@ -1,6 +1,18 @@
 {
   "rewrites": [
     {
+      "source": "/sky-09262.jpg",
+      "destination": "https://images-assets.nasa.gov/image/PIA09262/PIA09262~large.jpg"
+    },
+    {
+      "source": "/sky-15817.jpg",
+      "destination": "https://images-assets.nasa.gov/image/PIA15817/PIA15817~large.jpg"
+    },
+    {
+      "source": "/sky-21474.jpg",
+      "destination": "https://images-assets.nasa.gov/image/PIA21474/PIA21474~large.jpg"
+    },
+    {
       "source": "/sky-02308.jpg",
       "destination": "https://images-assets.nasa.gov/image/PIA02308/PIA02308~large.jpg"
     },
@@ -23,6 +35,10 @@
     {
       "source": "/sky-13932.jpg",
       "destination": "https://images-assets.nasa.gov/image/PIA13932/PIA13932~large.jpg"
+    },
+    {
+      "source": "/sky-earth_daymap.jpg",
+      "destination": "https://www.solarsystemscope.com/textures/download/2k_earth_daymap.jpg"
     },
     {
       "source": "/sky-mercury.jpg",

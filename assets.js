@@ -1,9 +1,10 @@
 export const photos = {
+ Pleiades:'09262','Helix Nebula':'15817','Crab Nebula':'21474',
  Io:'02308',Europa:'19048',Ganymede:'01666',Callisto:'03456',
  'Orion Nebula':'08653','Galactic Center':'13932'
 }
 export const maps = {
- Mercury:'mercury',Venus:'venus_atmosphere',Mars:'mars',Jupiter:'jupiter',
+ Earth:'earth_daymap',Mercury:'mercury',Venus:'venus_atmosphere',Mars:'mars',Jupiter:'jupiter',
  Saturn:'saturn',Uranus:'uranus',Neptune:'neptune',Moon:'moon',Sun:'sun',Sky:'stars_milky_way'
 }
 export function urls(name){

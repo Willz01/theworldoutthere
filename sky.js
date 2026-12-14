@@ -11,13 +11,21 @@ export const bodies=[
 ['Sun','Star','ffad37',1392700,'5,500','~230 million years around the galaxy','Hydrogen fusion in the core supplies nearly all the energy that drives Earth’s climate.'],
 ['Io','Moon of Jupiter','ebcc62',3643,'−130','1.77 days','Tidal heating powers hundreds of volcanoes and paints the surface with sulfur compounds.','Galileo Galilei · 1610'],
 ['Europa','Moon of Jupiter','dcc6a3',3122,'−160','3.55 days','A global saltwater ocean likely lies under Europa’s fractured ice shell.','Galileo Galilei · 1610'],
-['Ganymede','Moon of Jupiter','b09b85',5268,'−160','7.15 days','Larger than Mercury, Ganymede generates its own magnetic field.','Galileo Galilei · 1610'],
+['Ganymede','Moon of Jupiter','b09b85',5262,'−160','7.15 days','Larger than Mercury, Ganymede generates its own magnetic field.','Galileo Galilei · 1610'],
 ['Callisto','Moon of Jupiter','887d75',4821,'−140','16.69 days','Bright impact scars cover one of the oldest surfaces in the Solar System.','Galileo Galilei · 1610'],
 ['Proxima Centauri','Red dwarf','ff6843',214000,'2,770',null,'Our closest stellar neighbor is a flare star in the Alpha Centauri system.','Robert Innes · 1915',4.2465,217.429,-62.68],
 ['Sirius','Binary star','b7d7ff',2380000,'9,670',null,'The brightest star in the night sky has a faint white dwarf companion. Values describe Sirius A.',null,8.6,101.287,-16.716],
 ['Vega','Star','ccdfff',3900000,'9,330',null,'Rapid rotation flattens Vega at its poles. We see it nearly pole-on.',null,25,279.235,38.784],
 ['Polaris','Supergiant','ffe4bc',64000000,'5,740',null,'The North Star lies close to the north celestial pole. Its brightness pulses every four days.',null,447,37.95,89.264],
 ['Betelgeuse','Red supergiant','ff6532',null,'3,200',null,'This variable star marks Orion’s shoulder. Its distance and size remain uncertain.',null,550,88.793,7.407],
+['Altair','Star','e2ebff',2500000,'7,400',null,'Altair spins so quickly that its equator bulges outward. It marks one corner of the Summer Triangle.',null,16.7,297.696,8.868],
+['Arcturus','Red giant','ffbb72',35300000,'4,000',null,'This orange giant moves across our sky unusually fast for a bright star. Its path cuts across the plane of the Milky Way.',null,36.7,213.915,19.182],
+['Aldebaran','Red giant','ff9152',61000000,'3,630',null,'Aldebaran appears inside the V of the Hyades, yet it sits much closer to us than the star cluster.',null,65,68.98,16.509],
+['Antares','Red supergiant','ff6846',1180000000,'3,350',null,'The red heart of Scorpius is shedding its outer layers. The escaping material feeds a cloud of gas and dust.',null,550,247.352,-26.432],
+['Rigel','Blue supergiant','96c3ff',103000000,'11,800',null,'This blue supergiant lights the Witch Head Nebula. Dust in the nebula scatters blue light especially well.',null,860,78.634,-8.202],
+['Pleiades','Open cluster','9dc9ff',null,null,null,'The Seven Sisters are young stars born together. Blue light scatters from dust as the cluster passes through it.',null,444,56.75,24.117],
+['Helix Nebula','Planetary nebula','56d9df',null,null,null,'A fading star cast away its outer layers. Ultraviolet radiation from the remaining white dwarf makes this shell glow.','Karl Ludwig Harding · 1824',650,337.41,-20.837],
+['Crab Nebula','Supernova remnant','ed9963',null,null,null,'The supernova recorded in 1054 left behind fast-moving filaments and a pulsar that spins about 30 times each second.','John Bevis · 1731',6500,83.633,22.014],
 ['Orion Nebula','Nebula','fa719f',null,null,null,'A stellar nursery lit by young stars in the Trapezium cluster. Look below Orion’s belt.','Recorded by Peiresc · 1610',1344,83.82,-5.39],
 ['Galactic Center','Milky Way core','ffe1aa',null,null,null,'Dust obscures our galaxy’s center in visible light. The radio source Sagittarius A* marks a supermassive black hole.','Sgr A* identified · 1974',26000,266.417,-29.008]
 ].map(([name,type,color,size,temp,period,info,discovery,ly,ra,dec])=>({name,type,color,size,temp,period,info,discovery:discovery||'Known since antiquity',ly,ra,dec}))
@@ -54,14 +62,16 @@ export function observe(b,date,loc,A){
  const vector=new A.Vector(v.x+moon.x-o.x,v.y+moon.y-o.y,v.z+moon.z-o.z,v.t)
  const eq=A.EquatorFromVector(A.RotateVector(A.Rotation_EQJ_EQD(date),vector))
  const h=loc?A.Horizon(date,new A.Observer(...loc,0),eq.ra,eq.dec):{}
- return {km:vector.Length()*AU,alt:h.altitude,az:h.azimuth}
+ return {km:vector.Length()*AU,alt:h.altitude,az:h.azimuth,ra:eq.ra*15,dec:eq.dec}
  }
  if(!b.ly){
  if(A){
  const o=loc?new A.Observer(...loc,0):null
  if(o){const p=A.Equator(b.name,date,o,true,true),h=A.Horizon(date,o,p.ra,p.dec)
- return {km:p.dist*AU,alt:h.altitude,az:h.azimuth}}
- return {km:A.GeoVector(b.name,date,true).Length()*AU}
+ return {km:p.dist*AU,alt:h.altitude,az:h.azimuth,ra:p.ra*15,dec:p.dec}}
+ const v=A.GeoVector(b.name,date,true)
+ const eq=A.EquatorFromVector(A.RotateVector(A.Rotation_EQJ_EQD(date),v))
+ return {km:v.Length()*AU,ra:eq.ra*15,dec:eq.dec}
  }
  let sun=orbit('Sun',d),[x,y,z]=orbit(b.name,d).map((v,j)=>v+(['Sun','Moon'].includes(b.name)?0:sun[j]))
  let t=23.439*R
@@ -69,6 +79,11 @@ export function observe(b,date,loc,A){
  if(loc){x-=6378/AU*C(lat)*C(lst);y-=6378/AU*C(lat)*S(lst);z-=6378/AU*S(lat)}
  km=AU*Math.hypot(x,y,z);ra=Math.atan2(y,x)/R;dec=Math.atan2(z,Math.hypot(x,y))/R
  }
+ if(b.ly&&A){
+ const vec=new A.Vector(C(dec*R)*C(ra*R),C(dec*R)*S(ra*R),S(dec*R),A.MakeTime(date))
+ const eq=A.EquatorFromVector(A.RotateVector(A.Rotation_EQJ_EQD(date),vec))
+ ra=eq.ra*15;dec=eq.dec
+ }
  let h=lst-ra*R,q=dec*R
- return {km,alt:Math.asin(S(lat)*S(q)+C(lat)*C(q)*C(h))/R,az:(Math.atan2(-C(q)*S(h),S(q)*C(lat)-C(q)*S(lat)*C(h))/R+360)%360}
+ return {km,ra:(ra+360)%360,dec,alt:Math.asin(S(lat)*S(q)+C(lat)*C(q)*C(h))/R,az:(Math.atan2(-C(q)*S(h),S(q)*C(lat)-C(q)*S(lat)*C(h))/R+360)%360}
 }

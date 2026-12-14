@@ -1,0 +1,258 @@
+import React,{useState,useMemo,useRef,useEffect} from 'react'
+import {ArrowUpRight,Bookmark,Copy,Check,Sun,Clock3,LocateFixed,ChevronRight,ArrowLeftRight,Compass,Orbit} from 'lucide-react'
+import {bodies,AU,LY,observe} from './sky'
+import {dir,stamp,fmt,duration,earth,find,group,groups,fixed,stories,physics,separation,forecast,crossing,hour,phase} from './guide'
+import {Body} from './art'
+import {photos} from './assets'
+
+const places={
+ Stockholm:[59.33,18.07,'Europe/Stockholm'],Uyo:[5.04,7.93,'Africa/Lagos'],Lagos:[6.52,3.38,'Africa/Lagos'],
+ London:[51.51,-.13,'Europe/London'],'New York':[40.71,-74.01,'America/New_York'],Sydney:[-33.87,151.21,'Australia/Sydney'],
+ Tokyo:[35.68,139.69,'Asia/Tokyo'],'Cape Town':[-33.92,18.42,'Africa/Johannesburg'],Singapore:[1.29,103.85,'Asia/Singapore']
+}
+const magnitude=(b,A,date)=>phase(b,A,date)?.mag||fixed[b.name]?.[3]
+const numbers=(b,km)=>b.ly?fmt(km/LY)+' ly':km>1e6?fmt(km/AU)+' AU':fmt(km)+' km'
+const options=list=>list.map(x=><option key={x.name}>{x.name}</option>)
+export const slug=n=>n.toLowerCase().replaceAll(' ','-')
+export function linked(){return bodies.find(b=>slug(b.name)===window.location.hash.slice(1))?.name||'Saturn'}
+export function CopyLink({b}){
+ const [saved,set]=useState(false)
+ const url=location.origin+location.pathname+'#'+slug(b.name)
+ useEffect(()=>{if(saved){const t=setTimeout(()=>set(false),2300);return()=>clearTimeout(t)}},[saved])
+ return <button className="round" title="Copy object link" aria-label="Copy object link" onClick={async()=>{
+   try{await navigator.clipboard.writeText(url);set(true)}catch{window.prompt('Copy the link to '+b.name,url)}
+ }}>{saved?<Check/>:<Copy/>}{saved&&<span className="toast" role="status">Link copied</span>}</button>
+}
+
+function Pairs({rows}){
+ return <dl className="pairs">{Object.entries(rows).filter(([,v])=>v!==undefined&&v!==null&&v!==false&&v!=='').map(([key,v])=><div key={key}><dt>{key}</dt><dd>{v}</dd></div>)}</dl>
+}
+function Credit({b}){
+ const id=photos[b.name]
+ const source=b.ly?'https://simbad.cds.unistra.fr/simbad/sim-id?Ident='+encodeURIComponent(b.name==='Galactic Center'?'Sgr A*':b.name==='Helix Nebula'?'NGC 7293':b.name):b.type==='Moon of Jupiter'?'https://science.nasa.gov/jupiter/moons/'+slug(b.name)+'/':'https://science.nasa.gov/'+slug(b.name)+'/facts/'
+ return <details className="sources"><summary>Sources & accuracy</summary>
+ <p>Rounded values. Stellar distances and physical sizes are estimates. Temperatures refer to the surface, photosphere or upper atmosphere. Giant planets have no solid surface. The close-up uses illustrative light, orientation and scale.</p>
+ <a href={source} target="_blank" rel="noreferrer">{b.ly?'SIMBAD catalog':'NASA Science'} ↗</a>
+ {!b.ly&&<a href={group(b)==='Moons'?'https://ssd.jpl.nasa.gov/sats/phys_par/':'https://ssd.jpl.nasa.gov/planets/phys_par.html'} target="_blank" rel="noreferrer">JPL physical data ↗</a>}
+ <a href="https://github.com/cosinekitty/astronomy" target="_blank" rel="noreferrer">Astronomy Engine ↗</a>
+ <p>Maps adapted from <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noreferrer">Solar System Scope</a> under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. Other stars are artist’s impressions.</p>
+ {id&&<p><a href={'https://images.nasa.gov/details/PIA'+id} target="_blank" rel="noreferrer">NASA · PIA{id} ↗</a> {b.name==='Crab Nebula'?'NASA, ESA, G. Dubner and collaborators, VLA, Chandra, Spitzer, XMM-Newton and Hubble.':'NASA/JPL, Caltech and DLR.'}</p>}
+ </details>
+}
+export function Profile({b,date,A,loc,toggle,fav,show,select}){
+ const n=b.name,p=physics[n],s=fixed[n],story=stories[n],light=phase(b,A,date)
+ const {km,ra,dec,alt,az}=observe(b,date,loc,A)
+ const [tab,set]=useState('Overview')
+ const neighbors=bodies.filter(x=>group(x)===group(b))
+ const other=neighbors[(neighbors.indexOf(b)+1)%neighbors.length]
+ const isGiant=b.type.endsWith('giant')&&!b.ly
+ return <>
+ <div className="summaryHero"><Body small b={b}/><div><small>{b.type}</small><p>{b.info}</p></div></div>
+ <div className="tabs">{['Overview','Numbers','Observing'].map(k=><button key={k} aria-pressed={tab===k} onClick={()=>set(k)}>{k}</button>)}</div>
+ {tab==='Overview'&&<>
+ <h3>{story[0]}</h3><p>{story[1]}</p>
+ <div className="highlight"><Orbit/>{story[3]}</div>
+ <Pairs rows={{Discovery:b.discovery,Composition:p?.[5],Designation:s?.[0],Constellation:s?.[1],'Spectral class':group(b)==='Stars'?s?.[2]:undefined,'Orbits':b.period&&(b.type==='Moon of Jupiter'?'Jupiter':n==='Moon'?'Earth':n==='Sun'?'Milky Way center':'Sun'),'Orbital period':b.period}}/>
+ <button className="line" onClick={()=>select(other.name)}><Body b={other} small/>Explore {other.name}<span><ChevronRight/></span></button>
+ </>}
+ {tab==='Numbers'&&<>
+ <Pairs rows={{Distance:b.ly?fmt(b.ly)+' light-years':Math.round(km).toLocaleString('en-US')+' km','Astronomical units':fmt(km/AU)+' AU','One-way light time':duration(km/299792.458),'Mean diameter':b.size&&'≈ '+b.size.toLocaleString('en-US')+' km','Earth diameters':b.size&&fmt(b.size/earth.size)+' ×',[isGiant?'Atmospheric temperature':group(b)==='Stars'?'Photosphere':'Surface temperature']:b.temp&&b.temp+' °C','Rotation period':p?.[3],'Mass in Earths':p&&fmt(p[0]),[isGiant?'Cloud-level gravity':'Gravity']:p&&p[1]+' m/s²','Mean density':p&&p[2]+' g/cm³','Escape velocity':p&&p[4]+' km/s','Visual magnitude':magnitude(b,A,date),'Angular diameter':b.size&&fmt(2*Math.asin(b.size/2/km)*206264.806)+'″'}}/>
+ <button className="gold" onClick={()=>show('Compare')}>Compare with another object <ArrowLeftRight/></button>
+ </>}
+ {tab==='Observing'&&<>
+ <p className={n==='Sun'?'warning':''}>{story[2]}</p>
+ <Pairs rows={{'Right ascension':(ra/15).toFixed(3)+' h',Declination:dec.toFixed(2)+'°','Visual magnitude':magnitude(b,A,date),'Illuminated disk':light?.fraction,'Lunar phase':light?.moon,'Local altitude':loc&&alt.toFixed(1)+'°','Azimuth':loc&&az.toFixed(1)+'° '+dir(az)}}/>
+ <button className="gold" onClick={()=>show('Sky map')}><Compass/>Find in the sky</button>
+ </>}
+ <div className="profileActions"><button className="pill" onClick={toggle}><Bookmark fill={fav?'currentColor':'none'}/>{fav?'Saved':'Save object'}</button><CopyLink b={b}/></div>
+ <div className="fine">{date.toUTCString()} · {b.ly?'Catalog estimate':A?'Astronomy Engine':b.type==='Moon of Jupiter'?'Jupiter center estimate':'Approximate orbit'}</div>
+ <Credit b={b}/>
+ </>
+}
+
+export function Compare({b,date,A,select}){
+ const [left,L]=useState(b.name),[right,R]=useState('Earth'),[speed,V]=useState(17)
+ const items=[earth,...bodies],a=find(left),c=find(right),both=!!a.size&&!!c.size
+ const span=separation(a,c,date,A)
+ const farther=Math.max(a.size,c.size)
+ const measures=[
+ ['Diameter',o=>o.size&&fmt(o.size)+' km'],['Temperature',o=>o.temp&&o.temp+' °C'],['Rotation',o=>physics[o.name]?.[3]],['Orbit',o=>o.period],
+ ['Gravity',o=>physics[o.name]?.[1]+' m/s²'],['Mass',o=>physics[o.name]?.[0]+' Earths'],['Density',o=>physics[o.name]?.[2]+' g/cm³']
+ ].filter(([,fn])=>fn(a)||fn(c))
+ return <>
+ <div className="pickers"><select aria-label="First object" value={left} onChange={e=>L(e.target.value)}>{options(items.filter(o=>o!==c))}</select><button aria-label="Swap objects" onClick={()=>{L(right);R(left)}}><ArrowLeftRight/></button><select aria-label="Second object" value={right} onChange={e=>R(e.target.value)}>{options(items.filter(o=>o!==a))}</select></div>
+ <div className="scales">{[a,c].map(o=><div className="diameter" key={o.name}><div style={{width:both?(100*o.size/farther)+'%':'100%'}} className={o.name==='Saturn'?'rings':''}><Body b={o} small/></div></div>)}</div>
+ <p className="caption">{both?left+' spans '+fmt(a.size/c.size)+' × the diameter of '+right+'. Disks shown to scale, excluding rings.':'Illustrative sizes. A reliable disk diameter is unavailable for this pair.'}</p>
+ <div className="readout"><small>Separation now</small><strong>{span>LY/10?fmt(span/LY)+' light-years':fmt(span)+' km'}</strong>
+ <p>Light would take {duration(span/299792.458)} to cross this gap.</p>
+ <label>Travel speed<select value={speed} onChange={e=>V(Number(e.target.value))}><option value={.25}>Airliner · 900 km/h</option><option value={17}>Space probe · 17 km/s</option><option value={29979.2458}>10% of light speed</option><option value={149896.229}>50% of light speed</option></select></label>
+ <h3>{duration(span/speed)}</h3><div className="fine">Straight-line estimate at constant speed in Earth’s frame. No acceleration or orbital motion. {(!A&&[a,c].some(o=>o.type==='Moon of Jupiter'))?'Offline moon estimates use Jupiter’s center.':''}</div></div>
+ {measures.map(([title,fn])=><div className="compareLine" key={title}><span>{fn(a)||'—'}</span><b>{title}</b><span>{fn(c)||'—'}</span></div>)}
+ <div className="row">{[a,c].filter(o=>o!==earth).map(o=><button key={o.name} onClick={()=>select(o.name)}>Explore {o.name}<ArrowUpRight/></button>)}</div>
+ </>
+}
+
+export function Catalog({date,loc,A,saved,status,panel,select}){
+ const [q,setQ]=useState(''),[filter,setFilter]=useState('All'),[sort,sortBy]=useState('Featured')
+ const list=bodies.filter(o=>(panel!=='Saved'||saved.includes(o.name))&&(filter==='All'||group(o)===filter)&&[o.name,o.type,group(o),...(fixed[o.name]||[])].join(' ').toLowerCase().includes(q.trim().toLowerCase())).map(o=>({...o,...observe(o,date,loc,A)}))
+ if(sort==='Nearest')list.sort((a,b)=>a.km-b.km)
+ if(sort==='A–Z')list.sort((a,b)=>a.name.localeCompare(b.name))
+ return <>
+ {panel==='Saved'&&<p>{status}</p>}
+ <input type="search" autoFocus aria-label="Search catalog" placeholder="Try Mars, Orion, M45 or red giant" value={q} onChange={e=>setQ(e.target.value)}/>
+ <div className="filters">{groups.map(g=><button key={g} aria-pressed={filter===g} onClick={()=>setFilter(g)}>{g}</button>)}</div>
+ <div className="row meta"><span>{list.length} {list.length===1?'object':'objects'}</span><select aria-label="Sort objects" value={sort} onChange={e=>sortBy(e.target.value)}><option>Featured</option><option>Nearest</option><option>A–Z</option></select></div>
+ {list.map(o=><button key={o.name} className="line result" onClick={()=>select(o.name)}><Body small b={find(o.name)}/><div>{o.name}<div className="fine">{o.type}</div></div><span>{numbers(o,o.km)}</span></button>)}
+ {!list.length&&<p>{panel==='Saved'&&!saved.length?'Use the bookmark beside View details to save an object.':'No matches. Try a different category or name.'}</p>}
+ </>
+}
+
+const D=Math.PI/180
+function projection(alt,az){
+ const r=90-alt
+ return [-r*Math.sin(az*D),-r*Math.cos(az*D)]
+}
+let atlas
+async function getAtlas(){
+ async function get(name){
+  for(const root of ['/','https://cdn.jsdelivr.net/gh/ofrohn/d3-celestial@master/data/','https://raw.githubusercontent.com/ofrohn/d3-celestial/master/data/']){
+   try{
+    const response=await fetch(root+name+'.json',{signal:AbortSignal.timeout(6000)})
+    const data=await response.json()
+    if(Array.isArray(data.features))return data.features
+   }catch{}
+  }
+  return []
+ }
+ return Promise.all([get('stars.6'),get('constellations.lines')])
+}
+function StarField({date,loc,lines,setCount}){
+ const ref=useRef()
+ useEffect(()=>{
+  let dead=false
+  atlas??=getAtlas()
+  atlas.then(([stars,paths])=>{
+    if(dead)return
+    const c=ref.current,g=c.getContext('2d')
+    c.width=c.height=1200
+    g.translate(600,600);g.scale(6,6)
+    g.beginPath();g.arc(0,0,90,0,Math.PI*2);g.clip()
+    const lat=loc[0]*D,lst=(280.46061837+360.98564736629*(date.getTime()/86400000-10957.5)+loc[1])*D
+    function position([ra,dec]){
+      const h=lst-ra*D,d=dec*D
+      const x=Math.cos(d)*Math.sin(h)
+      const y=Math.sin(lat)*Math.cos(d)*Math.cos(h)-Math.cos(lat)*Math.sin(d)
+      const z=Math.cos(lat)*Math.cos(d)*Math.cos(h)+Math.sin(lat)*Math.sin(d)
+      const r=Math.hypot(x,y)||1
+      const factor=Math.atan2(r,z)/D/r
+      return [x*factor,y*factor,z]
+    }
+    if(lines){
+      g.strokeStyle='#92bdea60';g.lineWidth=.25
+      for(const path of paths){
+        for(const segment of path.geometry.coordinates){
+          g.beginPath()
+          let last
+          for(const pt of segment){
+            const [x,y,z]=position(pt)
+            if(last&&z>-.3&&last[2]>-.3)g.lineTo(x,y)
+            else g.moveTo(x,y)
+            last=[x,y,z]
+          }
+          g.stroke()
+        }
+      }
+    }
+    let count=0
+    for(const star of stars){
+      const [x,y,z]=position(star.geometry.coordinates)
+      if(z<0)continue
+      count++
+      const {mag,ci}=star.properties
+      g.globalAlpha=Math.min(.91,Math.max(.22,1-mag*.12))
+      g.fillStyle=ci>1?'#ffd4a2':ci<.1?'#b9d7ff':'white'
+      g.beginPath();g.arc(x,y,Math.max(.16,.88-mag*.13),0,Math.PI*2);g.fill()
+    }
+    setCount(count)
+  })
+  return ()=>{dead=true}
+ },[date,loc,lines,setCount])
+ return <canvas aria-hidden="true" ref={ref}/>
+}
+const daylight=alt=>alt>=0?'Daylight':alt>=-6?'Civil twilight':alt>=-12?'Nautical twilight':alt>=-18?'Astronomical twilight':'Night'
+function Altitude({rows,value,change,zone}){
+ const pick=rows[value],max=rows.reduce((best,p)=>p.alt>best.alt?p:best)
+ const clock=t=>typeof t==='string'?t:stamp(t,zone)
+ const best=rows.filter(p=>p.alt>0&&p.sun<-12).sort((a,b)=>b.alt-a.alt)[0]
+ return <>
+ <div className="row meta"><b>Altitude · next 24 hours</b><span>{pick.alt.toFixed(1)}°</span></div>
+ <svg viewBox="0 0 384 128" className="elevation" role="img" aria-label="Altitude above and below the horizon. Gold shading represents daylight.">
+ {rows.slice(0,-1).map((r,i)=><rect key={i} x={i*4} width="4.1" height="112" fill={r.sun>=0?'#372c22':r.sun>=-12?'#28283d':'#111827'}/>)}
+ <path d="M0 56H384" stroke="#9195a7" strokeDasharray="3 4"/>
+ <polyline fill="none" stroke="#edc791" strokeWidth="2" points={rows.map((r,i)=>[i*4,56-r.alt*.6].join(',')).join(' ')}/>
+ <path d={'M'+value*4+' 0v112'} stroke="white" opacity=".7"/>
+ <circle r="3" cx={value*4} cy={56-pick.alt*.6} fill="white"/>
+ {[0,6,12,18,24].map((h,i)=><text key={h} fill="#b9bbcc" fontSize="10" x={i*96} y="125" textAnchor={i===0?'start':i===4?'end':'middle'}>{h?'+'+h+' h':'Now'}</text>)}
+ </svg>
+ <div className="fine">The dashed line is the horizon. Gold marks daylight. Drag the time slider to move the white marker.</div>
+ <Pairs rows={{'Next rise':clock(crossing(rows,true)),'Next set':clock(crossing(rows,false)),'Highest point':max.alt.toFixed(1)+'° · '+clock(max.at),'Highest in dark sky':best?clock(best.at):'No dark window'}}/>
+ {best&&<button className="pill" onClick={()=>change(rows.indexOf(best))}><Clock3/>Jump to dark window</button>}
+ </>
+}
+export function SkyMap({b,date,A,loc,select,requestLocation,finding,msg}){
+ const [city,setCity]=useState('Stockholm'),[useDevice,device]=useState(true),[offset,change]=useState(0),[lines,toggleLines]=useState(true),[count,setCount]=useState(null)
+ const parent=b.type==='Moon of Jupiter'?'Jupiter':b.name
+ const [target,focus]=useState(parent)
+ const named=bodies.filter(o=>o.type!=='Moon of Jupiter'),object=find(target)
+ const here=useDevice&&!!loc
+ const pos=useMemo(()=>here?loc:places[city].slice(0,2),[here,loc,city])
+ const zone=here?undefined:places[city][2]
+ const at=useMemo(()=>new Date(+date+offset*hour/4),[date,offset])
+ const rows=useMemo(()=>forecast(object,date,pos,A),[object,date,pos,A])
+ const list=named.map(o=>({...o,...observe(o,at,pos,A)})).sort((a,b)=>b.alt-a.alt)
+ const above=list.filter(o=>o.alt>=0),chosen=list.find(o=>o.name===target)
+ const labelPos=[]
+ const markers=[...above].sort((a,b)=>Number(b.name===target)-Number(a.name===target)).map(o=>{
+   const [x,y]=projection(o.alt,o.az),w=1.48*o.name.length+1
+   const lx=Math.max(-85+w,Math.min(85-w,x))
+   const ly=[y-4,y+8,y-11,y+15].find(yy=>Math.hypot(lx,yy)<88&&labelPos.every(([a,b,c])=>Math.abs(a-lx)>w+c||Math.abs(b-yy)>6))
+   if(ly!==undefined)labelPos.push([lx,ly,w])
+   return <g key={o.name} onClick={()=>focus(o.name)}><title>{o.name}</title>
+   <circle cx={x} cy={y} r={o.name===target?4.1:2.4} stroke={o.name===target?'#fedcab':'#0b1021'} fill={'#'+o.color} strokeWidth=".8"/>
+   {ly!==undefined&&<text x={lx} y={ly}>{o.name}</text>}</g>
+ })
+ return <>
+ <div className="row preview">
+ <select aria-label="Preview city" value={here?'Live':city} onChange={e=>{device(e.target.value==='Live');if(e.target.value!=='Live')setCity(e.target.value)}}>
+ {loc&&<option value="Live">My location</option>}{Object.keys(places).map(c=><option key={c}>{c}</option>)}</select>
+ <button className="pill" disabled={finding||here} onClick={()=>{device(true);if(!loc)requestLocation()}}><LocateFixed/>{here?'Live location':finding?'Locating…':'Use my location'}</button>
+ </div>
+ {!loc&&msg&&<p role="status">{msg}</p>}
+ <div className="skyLayout">
+ <div>
+ <div className="row meta"><small>{here?'Local sky':'City preview'}</small><span>{daylight(rows[offset].sun)}</span></div>
+ <div className="dial">
+ <StarField date={at} loc={pos} lines={lines} setCount={setCount}/>
+ <svg className="chart" viewBox="-100 -100 200 200">
+ {[30,60,90].map(r=><circle key={r} r={r} fill="none" stroke="#7793c266" strokeWidth=".35"/>)}
+ <path d="M0 -90V90M-90 0H90" stroke="#9ab4e23b" strokeWidth=".35"/>
+ <text y="-93">N</text><text x="-96" y="2">E</text><text x="96" y="2">W</text><text y="98">S</text>
+ {markers}</svg>
+ </div>
+ <div className="row fine"><span>{count?count.toLocaleString()+' catalog stars above horizon':'Catalog targets above horizon'}</span><button aria-pressed={lines} onClick={()=>toggleLines(!lines)}>{lines?'Hide':'Show'} lines</button></div>
+ <p className="fine">Look up with north at the top and east to the left. The rim is the horizon. Jupiter represents its moons.</p>
+ </div>
+ <div>
+ <div className="row meta"><strong>{stamp(at,zone)} · {here?'local':city}</strong><button className="pill" onClick={()=>change(0)}>Now</button></div>
+ <input className="slider" type="range" min="0" max="96" value={offset} aria-label="Hours ahead in 15 minute steps" aria-valuetext={stamp(at,zone)} onChange={e=>change(+e.target.value)}/>
+ <div className="row pickTarget"><select aria-label="Track object" value={target} onChange={e=>focus(e.target.value)}>{options(named)}</select><button title="Open object" onClick={()=>select(target)}>Explore <ArrowUpRight/></button></div>
+ <p className="skyStatus">{chosen.alt>=0?'Above':'Below'} horizon · {Math.abs(chosen.alt).toFixed(1)}° · {dir(chosen.az)} {chosen.az.toFixed(0)}°</p>
+ {target==='Sun'&&<p className="warning">{stories.Sun[2]}</p>}
+ <Altitude rows={rows} value={offset} change={change} zone={zone}/>
+ </div>
+ </div>
+ <details className="sources"><summary>Above the horizon · {above.length} targets</summary>
+ {above.map(o=><button className="line" key={o.name} onClick={()=>{focus(o.name);document.querySelector('dialog').scrollTop=0}}>{o.name}<span>{o.alt.toFixed(1)}° high · {dir(o.az)}</span></button>)}</details>
+ <div className="fine">Times are approximate, in {here?'your device time zone':zone.replaceAll('_',' ')}. Sampled every 15 minutes. Dark windows require the Sun below −12°. Terrain, refraction, weather, glare and light pollution can change visibility. Background stars use J2000 positions from XHIP via <a href="https://github.com/ofrohn/d3-celestial" target="_blank" rel="noreferrer">D3-Celestial</a>.</div>
+ </>
+}

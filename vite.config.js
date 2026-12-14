@@ -7,6 +7,16 @@ export default {
  plugins:[{
   name:'astronomy-assets', apply:'build',
   async writeBundle({dir}){
+   const data=['stars.6.json','constellations.lines.json','LICENSE'].map(async name=>{
+    try{
+     const path=(name==='LICENSE'?'':'data/')+name
+     const res=await fetch('https://raw.githubusercontent.com/ofrohn/d3-celestial/master/'+path,{signal:AbortSignal.timeout(9000)})
+     if(!res.ok)return
+     const content=await res.text()
+     if(name!=='LICENSE'&&!JSON.parse(content).features)return
+     await writeFile(join(dir,name==='LICENSE'?'atlas-license.txt':name),content)
+    }catch{console.warn('Atlas fallback',name)}
+   })
    const queue=Object.keys({...photos,...maps})
    async function load(name){
     for(const url of urls(name)){
@@ -22,6 +32,7 @@ export default {
     }
     console.warn('Using runtime fallback for',name)
    }
+   await Promise.all(data)
    await Promise.all(Array.from({length:6},async()=>{while(queue.length)await load(queue.shift())}))
   }
  }]
