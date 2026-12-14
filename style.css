@@ -32,3 +32,7 @@ article .pill{margin-top:14px}
  footer{padding:4px 0 16px}footer .row{margin-bottom:2px}.rail button{height:104px}
  h1{margin-bottom:26px}.actions{margin-top:24px}
 }
+@media(max-width:760px){
+ aside{top:auto;bottom:auto;right:4%;display:flex;gap:3px;padding:1px 5px;align-self:flex-end;position:relative;margin:-43px 0 10px}aside button:last-child{border-top:none;border-left:1px solid var(--edge)}
+ .scene{margin-bottom:28px}
+}

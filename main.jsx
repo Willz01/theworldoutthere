@@ -1,3 +1,4 @@
+import orbitLogo from './orbit.svg'
 import React,{useEffect,useRef,useState as state} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Search,Bookmark,MapPin,Plus,Minus,Scan,ChevronLeft,ChevronRight,ArrowUpRight,X,Orbit,Telescope,LocateFixed,Clock3,Compass} from 'lucide-react'
@@ -82,7 +83,7 @@ function App(){
  const list=bodies.filter(o=>(panel!=='Saved'||saved.includes(o.name))&&(o.name+' '+o.type+(o.ly&&o.ly<1000?' star sun':'')).toLowerCase().includes(q.toLowerCase()))
  return <>
  <Stars/>
- <header><div className="brand"><img src="/orbit.svg"/>The World Out Here</div>
+ <header><div className="brand"><img src={orbitLogo} alt=""/>The World Out Here</div>
  <nav><button className="on" onClick={()=>select('Saturn')}><Telescope/>Explore</button><button onClick={()=>locationPanel(true)}><Compass/>Sky map</button><button onClick={()=>show('Saved')}><Bookmark/>Saved</button></nav>
  <div className="tools"><button aria-label="Search catalog" onClick={()=>show('Catalog')}><Search/></button><button className={'pill geo '+(loc?'tracking':'')} onClick={()=>locationPanel(false)}>{loc?<LocateFixed/>:<MapPin/>}{loc?'Live location':finding?'Locating…':msg?'Location off':'Use my location'}</button></div></header>
  <main>
