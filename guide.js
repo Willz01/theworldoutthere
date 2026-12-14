@@ -1,8 +1,8 @@
 import {bodies,observe,LY} from './sky.js'
 export const earth={name:'Earth',type:'Rocky planet',color:'69a2ed',size:12742,period:'365.26 days',temp:'15'}
 export const find=name=>name==='Earth'?earth:bodies.find(b=>b.name===name)
-export const groups=['All','Planets','Moons','Stars','Deep sky']
-export const group=b=>b.ly?(/Nebula|Center|Pleiades/.test(b.name)?'Deep sky':'Stars'):b.name==='Sun'?'Stars':b.type.includes('Moon')||b.name==='Moon'?'Moons':'Planets'
+export const groups=['All','Planets','Moons','Stars','Deep sky','Galaxies']
+export const group=b=>b.galaxy?'Galaxies':b.ly?(/Nebula|Center|Pleiades/.test(b.name)?'Deep sky':'Stars'):b.name==='Sun'?'Stars':b.type.includes('Moon')||b.name==='Moon'?'Moons':'Planets'
 export const fmt=n=>n.toLocaleString('en-US',{maximumSignificantDigits:4})
 export const stamp=(date,zone)=>date.toLocaleString('en-GB',{weekday:'short',hour:'2-digit',minute:'2-digit',timeZone:zone})
 export const dir=az=>['N','NE','E','SE','S','SW','W','NW'][Math.round(az/45)%8]
@@ -12,7 +12,7 @@ export function duration(seconds){
  if(seconds<3600)return Math.floor(seconds/60)+' min '+Math.floor(seconds%60)+' s'
  if(seconds<86400)return Math.floor(seconds/3600)+' h '+Math.floor(seconds/60%60)+' min'
  if(seconds<31557600)return fmt(seconds/86400)+' days'
- return fmt(seconds/31557600)+' years'
+ return seconds>=31557600*1e6?fmt(seconds/31557600/1e6)+' million years':fmt(seconds/31557600)+' years'
 }
 export function separation(a,b,date,A){
  const xyz=o=>{
@@ -109,4 +109,25 @@ export const stories={
  'Helix Nebula':['A glimpse of the Sun’s future','Gas from a dying star forms a vast hollow structure. Viewed roughly down its axis, the structure looks like a ring around the exposed stellar core.','Look in Aquarius from a dark site. Its light spreads across a large area, making it harder to see than its total magnitude suggests.','Infrared imagery reveals knots of cooler material in the expanding gas.'],
  'Crab Nebula':['A lighthouse in the debris','A rotating neutron star sweeps beams of radiation through space. Its wind energizes particles that make the surrounding nebula shine.','Start near Zeta Tauri at the tip of a horn of Taurus. A small telescope under dark skies can show a pale oval.','1054 · Observers recorded a new star visible even in daylight.'],
  'Galactic Center':['Weighing an invisible object','Astronomers trace tight stellar orbits around Sagittarius A*. The motions require about four million solar masses inside a very small region.','Look toward Sagittarius on a dark night. Interstellar dust hides the central black hole from visible-light telescopes.','2022 · The Event Horizon Telescope released its first image of Sagittarius A*.']
+}
+
+// Gnomonic projection centered on Jupiter. North up, increasing RA to the left.
+export function jovianOffset(center,moon){
+ const r=Math.PI/180,delta=(moon.ra-center.ra)*r,d=moon.dec*r,d0=center.dec*r
+ const z=Math.sin(d0)*Math.sin(d)+Math.cos(d0)*Math.cos(d)*Math.cos(delta)
+ const scale=center.km/(find('Jupiter').size/2)/z
+ const x=-Math.cos(d)*Math.sin(delta)*scale
+ const y=(Math.sin(d0)*Math.cos(d)*Math.cos(delta)-Math.cos(d0)*Math.sin(d))*scale
+ return {x,y,arcmin:Math.acos(Math.min(1,Math.max(-1,z)))*60/r}
+}
+export const compareMeasures=[
+ ['Diameter',o=>o.size&&o.size.toLocaleString('en-US')+' km'],['Temperature',o=>o.temp&&o.temp+' °C'],
+ ['Rotation',o=>physics[o.name]?.[3]],['Orbit',o=>o.period],
+ ...[['Gravity',1,' m/s²'],['Mass',0,' Earths'],['Density',2,' g/cm³']].map(([label,i,unit])=>
+   [label,o=>physics[o.name]&&fmt(physics[o.name][i])+unit])
+]
+
+for(const g of bodies.filter(b=>b.galaxy)){
+ fixed[g.name]=['M'+g.m+' · NGC '+g.ngc,g.constellation,g.shape,g.mag]
+ stories[g.name]=g.story
 }

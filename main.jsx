@@ -1,3 +1,4 @@
+import {useLens} from './lens'
 import orbitLogo from './orbit.svg'
 import React,{useEffect,useRef,useState as state} from 'react'
 import {createRoot} from 'react-dom/client'
@@ -15,12 +16,14 @@ import {duration,physics,fixed,dir} from './guide'
 const config=import.meta.env.VITE_FIREBASE_CONFIG
 const num=n=>n.toLocaleString('en-US',{maximumSignificantDigits:4})
 function distance(km,unit){
- if(unit==='Auto')return km>LY?num(km/LY)+' ly':km>1e9?num(km/1e9)+' billion km':km>1e6?num(km/1e6)+' million km':Math.round(km).toLocaleString('en-US')+' km'
+ if(unit==='Auto')return km>LY*999999?num(km/LY/1e6)+' million ly':km>LY?num(km/LY)+' ly':km>1e9?num(km/1e9)+' billion km':km>1e6?num(km/1e6)+' million km':Math.round(km).toLocaleString('en-US')+' km'
+ if(['km','mi'].includes(unit)&&km>1e14)return (km/(unit==='mi'?1.609344:1)).toExponential(3)+' '+unit
  if(unit==='km')return Math.round(km).toLocaleString('en-US')+' km'
  return num(km/({km:1,mi:1.609344,AU,ly:LY}[unit]))+' '+unit
 }
 function App(){
- const [name,choose]=state(linked),[panel,open]=state(''),[full,expand]=state(false),[zoom,setZoom]=state(1),[unit,setUnit]=state('Auto'),[date,time]=state(new Date()),[A,engine]=state(null)
+ const [name,choose]=state(linked),[panel,open]=state(''),[full,expand]=state(false),[unit,setUnit]=state('Auto'),[date,time]=state(new Date()),[A,engine]=state(null)
+ const {scene,zoom,pan,setZoom}=useLens()
  const [saved,save]=state(JSON.parse(localStorage.getItem('saved')||'[]')),[loc,place]=state(null),[finding,setFinding]=state(false),[status,setStatus]=state('Saved on this device'),[msg,message]=state('')
  const cloud=useRef(),rail=useRef(),modal=useRef(),changed=useRef(false)
  const b=bodies.find(o=>o.name===name),fav=saved.includes(name),{km,alt,az,ra,dec}=observe(b,date,loc,A)
@@ -37,8 +40,8 @@ function App(){
      if(e.key==='/'){e.preventDefault();show('Catalog')}
      if(e.key==='ArrowRight')advance(1)
      if(e.key==='ArrowLeft')advance(-1)
-     if(e.key==='+'||e.key==='=')setZoom(z=>Math.min(3,z+.25))
-     if(e.key==='-')setZoom(z=>Math.max(.5,z-.25))
+     if(e.key==='+'||e.key==='=')setZoom(z=>Math.min(8,z*1.5))
+     if(e.key==='-')setZoom(z=>Math.max(.5,z/1.5))
    }
    window.addEventListener('keydown',keys)
    window.addEventListener('hashchange',back)
@@ -107,13 +110,13 @@ function App(){
  <div className="tools"><button aria-label="Search catalog" onClick={()=>show('Catalog')}><Search/></button><button className={'pill geo '+(loc?'tracking':'')} onClick={()=>locationPanel()}>{loc?<LocateFixed/>:<MapPin/>}{loc?'Live location':finding?'Locating…':msg?'Location off':'Use my location'}</button></div></header>
  <main className={full?'immersive':''}>
  {full&&<div className="fullLabel"><small>{b.type}</small><h2>{name}</h2></div>}
- <div className="scene" onWheel={e=>{if(full||e.ctrlKey)setZoom(z=>Math.max(.5,Math.min(3,z-Math.sign(e.deltaY)*.1)))}}>
+ <div ref={scene} className={'scene'+(zoom>1?' zoomed':'')} aria-label="Telescope. Scroll, pinch or double tap to zoom. Drag to pan when magnified.">
  <div className="scope">{Array.from({length:120},(_,i)=><i key={i} style={{transform:'rotate('+i*3+'deg)'}}/>)}</div>
- <div className="model" key={name} style={{scale:zoom}}><Body b={b} rotate={!!maps[name]}/></div>
+ <div className="model" key={name} style={{scale:zoom,translate:pan,transform:b.galaxy?'none':undefined}}><Body b={b} rotate={!!maps[name]}/></div>
  </div>
  <div className="coordinates"><span>RA {Math.floor(ra/15)}h {String(Math.floor(ra*4%60)).padStart(2,'0')}m</span><span>DEC {dec>0?'+':''}{dec.toFixed(2)}°</span></div>
- <div className="sceneHint">{maps[name]?<><MoveHorizontal/>Drag to rotate</>:photos[name]?'NASA imagery':'Stellar illustration'}</div>
- <section><small><em/>{b.type} <b>·</b> {b.ly?'Milky Way':'Solar System'}</small>
+ <div className="sceneHint"><MoveHorizontal/>{zoom>1?'Drag to pan · Double tap to reset':(maps[name]?'Drag to rotate · ':b.galaxy?'ESA/Hubble · ':photos[name]?'NASA imagery · ':'')+'Scroll or pinch to zoom'}</div>
+ <section><small><em/>{b.type} <b>·</b> {b.galaxy?'Beyond the Milky Way':b.ly?'Milky Way':'Solar System'}</small>
  <h1 className={name.length>8?'long':''}>{name}</h1>
  <div className="dataRow">{stats.map(([label,value])=><div key={label}><div className="label">{label}</div><strong>{value}</strong></div>)}</div>
  <div className="label">Distance from {loc?'your location':'Earth'}</div>
@@ -122,10 +125,10 @@ function App(){
  {loc&&<button className="where" onClick={()=>show('Sky map')}><Compass/>{Math.abs(alt).toFixed(1)}° {alt>=0?'above':'below'} horizon · {dir(az)} {Math.round(az)}°</button>}
  <div className="actions"><button className="gold" onClick={()=>show(name)}>View details <ArrowUpRight/></button><button className="round" aria-label={fav?'Unsave':'Save'} onClick={toggle}><Bookmark fill={fav?'#efc892':'none'}/></button><CopyLink b={b}/></div>
  </section>
- <aside><button aria-label={full?'Exit telescope':'Expand telescope'} title={full?'Exit telescope':'Expand telescope'} onClick={()=>{expand(!full);setZoom(1)}}>{full?<Minimize2/>:<Maximize2/>}</button><button aria-label="Zoom in" onClick={()=>setZoom(Math.min(3,zoom+.25))}><Plus/></button>{zoom.toFixed(1)}×<button aria-label="Zoom out" onClick={()=>setZoom(Math.max(.5,zoom-.25))}><Minus/></button><button aria-label="Reset zoom" onClick={()=>setZoom(1)}><Scan/></button></aside>
+ <aside><button aria-label={full?'Exit telescope':'Expand telescope'} title={full?'Exit telescope':'Expand telescope'} onClick={()=>{expand(!full);setZoom(1)}}>{full?<Minimize2/>:<Maximize2/>}</button><button title="Zoom in" disabled={zoom>=8} aria-label="Zoom in" onClick={()=>setZoom(Math.min(8,zoom*1.5))}><Plus/></button><output>{Number(zoom.toFixed(2))}×</output><button title="Zoom out" disabled={zoom<=.5} aria-label="Zoom out" onClick={()=>setZoom(Math.max(.5,zoom/1.5))}><Minus/></button><button title="Reset zoom" aria-label="Reset zoom" onClick={()=>setZoom(1)}><Scan/></button></aside>
  {full&&<div className="fullControls"><button aria-label="Previous target" onClick={()=>{advance(-1);expand(true)}}><ChevronLeft/></button><button onClick={()=>show(name)}>View details <ArrowUpRight/></button><button aria-label="Next target" onClick={()=>{advance(1);expand(true)}}><ChevronRight/></button></div>}
  </main>
- <footer><div className="row"><small><Orbit/> Explore nearby</small><div className="railActions"><button aria-label="Surprise me" title="Surprise me" onClick={()=>advance(1+Math.floor(Math.random()*(bodies.length-1)))}><Shuffle/></button><button onClick={()=>show('Catalog')}>View all {bodies.length} <ArrowUpRight/></button></div></div>
+ <footer><div className="row"><small><Orbit/> Explore the sky</small><div className="railActions"><button onClick={()=>show('Galaxies')}>Galaxies</button><button aria-label="Surprise me" title="Surprise me" onClick={()=>advance(1+Math.floor(Math.random()*(bodies.length-1)))}><Shuffle/></button><button onClick={()=>show('Catalog')}>View all {bodies.length} <ArrowUpRight/></button></div></div>
  <div className="strip"><button className="round" aria-label="Previous objects" onClick={()=>rail.current.scrollBy({left:-400,behavior:'smooth'})}><ChevronLeft/></button>
  <div ref={rail} className="rail">{bodies.map(o=><button key={o.name} className={name===o.name?'active':''} onClick={()=>select(o.name)}><Body b={o} small/>{o.name}</button>)}</div>
  <button className="round" aria-label="Next objects" onClick={()=>rail.current.scrollBy({left:400,behavior:'smooth'})}><ChevronRight/></button></div></footer>
@@ -133,7 +136,7 @@ function App(){
  <div className="row"><h2>{panel}</h2><button aria-label="Close" onClick={()=>open('')}><X/></button></div>
  {panel===name&&<Profile {...context}/>}
  {panel==='Compare'&&<Compare {...context}/>}
- {['Catalog','Saved'].includes(panel)&&<Catalog key={panel} {...{date,A,loc,saved,status,panel,select}}/>}
+ {['Catalog','Saved','Galaxies'].includes(panel)&&<Catalog key={panel} {...{date,A,loc,saved,status,panel,select}}/>}
  {panel==='Sky map'&&<SkyMap {...context} {...{requestLocation,finding,msg}}/>}
  {panel==='Live location'&&<>
  <p role="status">{loc?'Your sky and nearby distances follow your device while this page is open.':finding?'Allow location access in your browser to see the sky above you.':msg||'Use your device’s location to see your local sky.'}</p>

@@ -79,6 +79,46 @@
     {
       "source": "/sky-stars_milky_way.jpg",
       "destination": "https://www.solarsystemscope.com/textures/download/2k_stars_milky_way.jpg"
+    },
+    {
+      "source": "/sky-heic1502b.jpg",
+      "destination": "https://cdn.esahubble.org/archives/images/screen/heic1502b.jpg"
+    },
+    {
+      "source": "/sky-heic1901a.jpg",
+      "destination": "https://cdn.esahubble.org/archives/images/screen/heic1901a.jpg"
+    },
+    {
+      "source": "/sky-opo1103c.jpg",
+      "destination": "https://cdn.esahubble.org/archives/images/screen/opo1103c.jpg"
+    },
+    {
+      "source": "/sky-heic0710a.jpg",
+      "destination": "https://cdn.esahubble.org/archives/images/screen/heic0710a.jpg"
+    },
+    {
+      "source": "/sky-heic0604a.jpg",
+      "destination": "https://cdn.esahubble.org/archives/images/screen/heic0604a.jpg"
+    },
+    {
+      "source": "/sky-heic2411b.jpg",
+      "destination": "https://cdn.esahubble.org/archives/images/screen/heic2411b.jpg"
+    },
+    {
+      "source": "/sky-heic0602a.jpg",
+      "destination": "https://cdn.esahubble.org/archives/images/screen/heic0602a.jpg"
+    },
+    {
+      "source": "/sky-opo0328a.jpg",
+      "destination": "https://cdn.esahubble.org/archives/images/screen/opo0328a.jpg"
+    },
+    {
+      "source": "/sky-opo0404a.jpg",
+      "destination": "https://cdn.esahubble.org/archives/images/screen/opo0404a.jpg"
+    },
+    {
+      "source": "/sky-heic0719a.jpg",
+      "destination": "https://cdn.esahubble.org/archives/images/screen/heic0719a.jpg"
     }
   ]
 }

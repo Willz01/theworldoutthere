@@ -11,8 +11,8 @@ function noise(x,y){
 function cloud(x,y){let s=0;for(let i=1;i<=64;i*=2)s+= (noise(x*i,y*i)-.5)/i**.69;return s}
 function draw(c,b,small,src,angle=0,fast=false){
 
- const ctx=c.getContext('2d'),n=b.name,sat=n==='Saturn',j=n==='Jupiter',star=b.ly&&b.ly<1000&&!/Pleiades|Nebula/.test(n)||n==='Sun',deep=/Nebula|Center|Pleiades/.test(n)
- const w=c.width=small?240:fast?640:1920,h=c.height=w*.65,r=w/(sat?4.8:3.6),rgb=b.color.match(/../g).map(a=>parseInt(a,16))
+ const ctx=c.getContext('2d'),n=b.name,sat=n==='Saturn',j=n==='Jupiter',star=b.ly&&b.ly<1000&&!/Pleiades|Nebula/.test(n)||n==='Sun',deep=b.galaxy||/Nebula|Center|Pleiades/.test(n)
+ const w=c.width=small==='detail'?800:small?240:fast?640:!src&&photos[n]?420:1920,h=c.height=w*.65,r=w/(sat?4.8:3.6),rgb=b.color.match(/../g).map(a=>parseInt(a,16))
  if(src&&photos[n]){photo(ctx,src,deep,w,h);return}
  const pixels=src&&mapPixels(src)
  const tilt=sat?.285:j?.06:n==='Uranus'?.72:n==='Mars'?.18:0
@@ -95,7 +95,7 @@ function draw(c,b,small,src,angle=0,fast=false){
    ctx.restore()
  }
 }
-export function Body({b,small=false,rotate=false}){
+export function Body({b,small=false,rotate=false,detail=false}){
  const ref=useRef()
  useEffect(()=>{
    let active=true
@@ -119,16 +119,16 @@ export function Body({b,small=false,rotate=false}){
    if(rotate){
      c.onpointerdown=down;c.onpointermove=move
      c.onlostpointercapture=end
-     c.ondblclick=()=>{if(current){angle=0;draw(c,b,false,current)}}
+
    }
    const show=src=>{
      if(!active)return
      current=src
      if(small){
-       const key=b.name+(src?'map':'preview')
+       const key=b.name+(src?'map':'preview')+(detail?'detail':'')
        if(!cache.has(key)){
          const tile=document.createElement('canvas')
-         draw(tile,b,true,src);cache.set(key,tile)
+         draw(tile,b,detail?'detail':true,src);cache.set(key,tile)
        }
        const tile=cache.get(key)
        c.width=tile.width;c.height=tile.height;c.getContext('2d').drawImage(tile,0,0)
@@ -137,7 +137,7 @@ export function Body({b,small=false,rotate=false}){
    }
    show(null)
    let observer
-   const load=()=>texture(b.name).then(src=>{if(src)show(src)})
+   const load=()=>texture(b.name,small&&!detail).then(src=>{if(src)show(src)})
    if(small&&window.IntersectionObserver){
      observer=new IntersectionObserver(entries=>{
        if(entries.some(entry=>entry.isIntersecting)){observer.disconnect();load()}
@@ -145,8 +145,8 @@ export function Body({b,small=false,rotate=false}){
      observer.observe(c)
    }else load()
    return ()=>{active=false;observer?.disconnect();cancelAnimationFrame(frame);c.onpointerdown=c.onpointermove=c.onlostpointercapture=c.ondblclick=null}
- },[b,small,rotate])
- const glow=b.ly||b.name==='Sun',deep=/Nebula|Center|Pleiades/.test(b.name)
+ },[b,small,rotate,detail])
+ const glow=b.ly||b.name==='Sun',deep=b.galaxy||/Nebula|Center|Pleiades/.test(b.name)
  return <canvas className={rotate?"rotatable":""} aria-label={b.name+' illustration'} style={{mixBlendMode:photos[b.name]?'screen':undefined,filter:glow&&!deep?'drop-shadow(0 0 '+(small?5:28)+'px #'+b.color+'99) drop-shadow(0 0 '+(small?10:62)+'px #'+b.color+'55)':undefined}} ref={ref}/>
 }
 export function Stars(){

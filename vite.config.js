@@ -17,6 +17,14 @@ export default {
      await writeFile(join(dir,name==='LICENSE'?'atlas-license.txt':name),content)
     }catch{console.warn('Atlas fallback',name)}
    })
+   data.push(...Object.values(photos).filter(id=>/^[a-z]/.test(id)).map(async id=>{
+     try{
+       const res=await fetch('https://cdn.esahubble.org/archives/images/screen/'+id+'.jpg',{signal:AbortSignal.timeout(9000)})
+       if(!res.ok)return
+       const bytes=Buffer.from(await res.arrayBuffer())
+       if(bytes.length>4000&&bytes[0]===255&&bytes[1]===216)await writeFile(join(dir,'preview-'+id+'.jpg'),bytes)
+     }catch{}
+   }))
    const queue=Object.keys({...photos,...maps})
    async function load(name){
     for(const url of urls(name)){

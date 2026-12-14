@@ -1,15 +1,26 @@
 import {maps,photos,pathFor,urls} from './assets'
 const textures=new Map()
-export function texture(name){
+export function texture(name,preview=false){
+ const key=preview?name+':preview':name
+ if(preview&&textures.has(name))return textures.get(name)
+ if(textures.has(key)){
+   const pending=textures.get(key)
+   textures.delete(key);textures.set(key,pending)
+   return pending
+ }
+ while(textures.size>=16)textures.delete(textures.keys().next().value)
  if(!maps[name]&&!photos[name])return Promise.resolve(null)
- if(!textures.has(name))textures.set(name,new Promise(resolve=>{
+ textures.set(key,new Promise(resolve=>{
    const paths=[...urls(name)]
-   if(location.protocol!=='file:')paths.unshift('/'+pathFor(name))
+   if(location.protocol!=='file:'){
+     paths.unshift('/'+pathFor(name))
+     if(preview&&/^[a-z]/.test(photos[name]||''))paths.unshift('/preview-'+photos[name]+'.jpg')
+   }
    const img=new Image()
    img.crossOrigin='anonymous'
    img.onload=()=>{
     const c=document.createElement('canvas'),g=c.getContext('2d')
-    c.width=Math.min(img.naturalWidth,2560)
+    c.width=Math.min(img.naturalWidth,preview?512:2560)
     c.height=Math.round(img.naturalHeight*c.width/img.naturalWidth)
     g.drawImage(img,0,0,c.width,c.height)
     resolve(c)
@@ -17,7 +28,7 @@ export function texture(name){
    img.onerror=()=>paths.length?img.src=paths.shift():resolve(null)
    img.src=paths.shift()
  }))
- return textures.get(name)
+ return textures.get(key)
 }
 const pixels=new WeakMap()
 export function mapPixels(canvas){

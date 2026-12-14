@@ -1,3 +1,4 @@
+import {galaxies} from './galaxies.js'
 export const AU=149597870.7, LY=9460730472580.8
 export const bodies=[
 ['Moon','Natural satellite','c9c6c1',3475,'−173 to 127','27.3 days','The same hemisphere always faces Earth because the Moon spins once per orbit.'],
@@ -29,6 +30,7 @@ export const bodies=[
 ['Orion Nebula','Nebula','fa719f',null,null,null,'A stellar nursery lit by young stars in the Trapezium cluster. Look below Orion’s belt.','Recorded by Peiresc · 1610',1344,83.82,-5.39],
 ['Galactic Center','Milky Way core','ffe1aa',null,null,null,'Dust obscures our galaxy’s center in visible light. The radio source Sagittarius A* marks a supermassive black hole.','Sgr A* identified · 1974',26000,266.417,-29.008]
 ].map(([name,type,color,size,temp,period,info,discovery,ly,ra,dec])=>({name,type,color,size,temp,period,info,discovery:discovery||'Known since antiquity',ly,ra,dec}))
+bodies.push(...galaxies)
 // Low precision Keplerian fallback. Elements relative to 2000 Jan 0 UT.
 const elements={
 Sun:[0,0,282.9404,1,.016709,356.047,.98560026],

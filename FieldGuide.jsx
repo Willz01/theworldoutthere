@@ -1,7 +1,7 @@
 import React,{useState,useMemo,useRef,useEffect} from 'react'
 import {ArrowUpRight,Bookmark,Copy,Check,Sun,Clock3,LocateFixed,ChevronRight,ArrowLeftRight,Compass,Orbit} from 'lucide-react'
 import {bodies,AU,LY,observe} from './sky'
-import {dir,stamp,fmt,duration,earth,find,group,groups,fixed,stories,physics,separation,forecast,crossing,hour,phase} from './guide'
+import {jovianOffset,compareMeasures,dir,stamp,fmt,duration,earth,find,group,groups,fixed,stories,physics,separation,forecast,crossing,hour,phase} from './guide'
 import {Body} from './art'
 import {photos} from './assets'
 
@@ -11,9 +11,9 @@ const places={
  Tokyo:[35.68,139.69,'Asia/Tokyo'],'Cape Town':[-33.92,18.42,'Africa/Johannesburg'],Singapore:[1.29,103.85,'Asia/Singapore']
 }
 const magnitude=(b,A,date)=>phase(b,A,date)?.mag||fixed[b.name]?.[3]
-const numbers=(b,km)=>b.ly?fmt(km/LY)+' ly':km>1e6?fmt(km/AU)+' AU':fmt(km)+' km'
+const numbers=(b,km)=>b.galaxy?fmt(b.ly/1e6)+' Mly':b.ly?fmt(km/LY)+' ly':km>1e6?fmt(km/AU)+' AU':fmt(km)+' km'
 const options=list=>list.map(x=><option key={x.name}>{x.name}</option>)
-export const slug=n=>n.toLowerCase().replaceAll(' ','-')
+export const slug=n=>n.toLowerCase().replaceAll('’','').replaceAll(' ','-')
 export function linked(){return bodies.find(b=>slug(b.name)===window.location.hash.slice(1))?.name||'Saturn'}
 export function CopyLink({b}){
  const [saved,set]=useState(false)
@@ -28,6 +28,13 @@ function Pairs({rows}){
  return <dl className="pairs">{Object.entries(rows).filter(([,v])=>v!==undefined&&v!==null&&v!==false&&v!=='').map(([key,v])=><div key={key}><dt>{key}</dt><dd>{v}</dd></div>)}</dl>
 }
 function Credit({b}){
+ if(b.galaxy)return <details className="sources"><summary>Image credits &amp; catalog data</summary>
+ <p>{b.credit}. Cropped and vignetted for the telescope.</p>
+ <a href={'https://esahubble.org/images/'+b.image+'/'} target="_blank" rel="noreferrer">ESA/Hubble image ↗</a>
+ <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0 ↗</a>
+ <p>Distances and visual magnitudes use NASA’s Messier catalog and may vary by measurement method. Angular extents are approximate. These images may show only part of the galaxy.</p>
+ <a href={b.source} target="_blank" rel="noreferrer">NASA · Messier {b.m} ↗</a>
+ <a href={'https://simbad.cds.unistra.fr/simbad/sim-id?Ident=M'+b.m} target="_blank" rel="noreferrer">SIMBAD ↗</a></details>
  const id=photos[b.name]
  const source=b.ly?'https://simbad.cds.unistra.fr/simbad/sim-id?Ident='+encodeURIComponent(b.name==='Galactic Center'?'Sgr A*':b.name==='Helix Nebula'?'NGC 7293':b.name):b.type==='Moon of Jupiter'?'https://science.nasa.gov/jupiter/moons/'+slug(b.name)+'/':'https://science.nasa.gov/'+slug(b.name)+'/facts/'
  return <details className="sources"><summary>Sources & accuracy</summary>
@@ -39,6 +46,48 @@ function Credit({b}){
  {id&&<p><a href={'https://images.nasa.gov/details/PIA'+id} target="_blank" rel="noreferrer">NASA · PIA{id} ↗</a> {b.name==='Crab Nebula'?'NASA, ESA, G. Dubner and collaborators, VLA, Chandra, Spitzer, XMM-Newton and Hubble.':'NASA/JPL, Caltech and DLR.'}</p>}
  </details>
 }
+function LunarCycle({A,date}){
+ const phases=useMemo(()=>[0,90,180,270].map((angle,i)=>({
+   name:['New moon','First quarter','Full moon','Last quarter'][i],
+   time:A.SearchMoonPhase(angle,date,32)?.date,i
+ })).filter(p=>p.time).sort((a,b)=>a.time-b.time),[A,date])
+ return <div className="moonPanel">
+ <h3>Next lunar phases</h3>
+ {phases.map(({name,time,i})=><div key={i} className="moonEvent">
+ <svg viewBox="-12 -12 24 24" aria-hidden="true">
+ <circle r="10" stroke="#847969" fill={i===2?'#f7e6cb':'#1c202c'}/>
+ {i%2===1&&<path d={'M0 -10A10 10 0 0 '+(i===1?1:0)+' 0 10Z'} fill="#f7e6cb"/>}
+ </svg>{name}<time dateTime={time.toISOString()}>{time.toLocaleString('en-GB',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}</time></div>)}
+ <div className="fine">Device time · Phase icons use a northern view.</div></div>
+}
+
+function MoonTracker({date,A,loc,select,b}){
+ const [step,move]=useState(0)
+ const at=new Date(+date+step*hour/2),center=observe(find('Jupiter'),at,loc,A)
+ const moons=bodies.filter(o=>o.type==='Moon of Jupiter').map(o=>({...o,...jovianOffset(center,observe(o,at,loc,A))}))
+ return <div className="moonPanel">
+ <h3>Jupiter’s four largest moons</h3>
+ <div className="row meta"><strong>{stamp(at)} · local</strong><button className="pill" onClick={()=>move(0)}>Now</button></div>
+ <svg className="jovian" viewBox="-240 -112 480 224" role="img" aria-label="Apparent positions of Jupiter’s moons with north up and east left">
+ <path d="M-210 0H210M0 -84V84" stroke="#ffffff26" strokeDasharray="3 5"/>
+ <text y="-91">N</text><text x="-226" y="5">E</text><text x="226" y="5">W</text>
+ <circle r="8" fill="#edc19a"/><path d="M-7 -3H7M-7 3H7" stroke="#915041" strokeWidth="2"/>
+ {moons.map((m,i)=>{
+   const x=m.x*8,y=m.y*8,tx=(i-1.5)*112,ty=i%2?92:-72
+   return <g key={m.name}>
+    <path d={`M${x} ${y} L${tx} ${ty+(i%2?-15:6)}`} stroke={'#'+m.color} opacity=".45"/>
+    <circle cx={x} cy={y} r={m.name===b.name?5:3.5} fill={'#'+m.color} stroke="#141414"/>
+    <text x={tx} y={ty} style={{fill:'#'+m.color}}>{m.name}</text>
+   </g>
+ })}
+ </svg>
+ <div className="row fine"><span>Now</span><span>+12 h</span><span>+24 h</span></div>
+ <input className="slider" aria-label="Jupiter moon forecast" aria-valuetext={stamp(at)} type="range" min="0" max="48" value={step} onChange={e=>move(+e.target.value)}/>
+ <p className="fine">Move forward in half-hour steps. North is up and east is left. Dots are enlarged. The angles below measure separation from Jupiter’s center in arcminutes. Eclipses and occultations are not modeled.</p>
+ <div className="moonLinks">{moons.map(m=><button key={m.name} onClick={()=>select(m.name)}>{m.name} · {m.arcmin.toFixed(2)}′ <ArrowUpRight/></button>)}</div>
+ </div>
+}
+
 export function Profile({b,date,A,loc,toggle,fav,show,select}){
  const n=b.name,p=physics[n],s=fixed[n],story=stories[n],light=phase(b,A,date)
  const {km,ra,dec,alt,az}=observe(b,date,loc,A)
@@ -51,16 +100,19 @@ export function Profile({b,date,A,loc,toggle,fav,show,select}){
  <div className="tabs">{['Overview','Numbers','Observing'].map(k=><button key={k} aria-pressed={tab===k} onClick={()=>set(k)}>{k}</button>)}</div>
  {tab==='Overview'&&<>
  <h3>{story[0]}</h3><p>{story[1]}</p>
+ {(n==='Moon'||n==='Jupiter'||b.type==='Moon of Jupiter')&&A&&<button className="pill" onClick={()=>set('Observing')}><Clock3/>{n==='Moon'?'Upcoming lunar phases':'Track Jupiter’s moons'}</button>}
  <div className="highlight"><Orbit/>{story[3]}</div>
- <Pairs rows={{Discovery:b.discovery,Composition:p?.[5],Designation:s?.[0],Constellation:s?.[1],'Spectral class':group(b)==='Stars'?s?.[2]:undefined,'Orbits':b.period&&(b.type==='Moon of Jupiter'?'Jupiter':n==='Moon'?'Earth':n==='Sun'?'Milky Way center':'Sun'),'Orbital period':b.period}}/>
+ <Pairs rows={{Discovery:b.discovery,Composition:p?.[5],Designation:s?.[0],Constellation:s?.[1],'Apparent extent':b.extent,'Spectral class':group(b)==='Stars'?s?.[2]:undefined,'Orbits':b.period&&(b.type==='Moon of Jupiter'?'Jupiter':n==='Moon'?'Earth':n==='Sun'?'Milky Way center':'Sun'),'Orbital period':b.period}}/>
  <button className="line" onClick={()=>select(other.name)}><Body b={other} small/>Explore {other.name}<span><ChevronRight/></span></button>
  </>}
  {tab==='Numbers'&&<>
- <Pairs rows={{Distance:b.ly?fmt(b.ly)+' light-years':Math.round(km).toLocaleString('en-US')+' km','Astronomical units':fmt(km/AU)+' AU','One-way light time':duration(km/299792.458),'Mean diameter':b.size&&'≈ '+b.size.toLocaleString('en-US')+' km','Earth diameters':b.size&&fmt(b.size/earth.size)+' ×',[isGiant?'Atmospheric temperature':group(b)==='Stars'?'Photosphere':'Surface temperature']:b.temp&&b.temp+' °C','Rotation period':p?.[3],'Mass in Earths':p&&fmt(p[0]),[isGiant?'Cloud-level gravity':'Gravity']:p&&p[1]+' m/s²','Mean density':p&&p[2]+' g/cm³','Escape velocity':p&&p[4]+' km/s','Visual magnitude':magnitude(b,A,date),'Angular diameter':b.size&&fmt(2*Math.asin(b.size/2/km)*206264.806)+'″'}}/>
+ <Pairs rows={{Distance:b.ly?fmt(b.ly)+' light-years':Math.round(km).toLocaleString('en-US')+' km','Astronomical units':fmt(km/AU)+' AU','One-way light time':duration(km/299792.458),'Mean diameter':b.size&&'≈ '+b.size.toLocaleString('en-US')+' km','Earth diameters':b.size&&fmt(b.size/earth.size)+' ×',[isGiant?'Atmospheric temperature':group(b)==='Stars'?'Photosphere':'Surface temperature']:b.temp&&b.temp+' °C','Rotation period':p?.[3],'Mass in Earths':p&&fmt(p[0]),[isGiant?'Cloud-level gravity':'Gravity']:p&&p[1]+' m/s²','Mean density':p&&p[2]+' g/cm³','Escape velocity':p&&p[4]+' km/s','Visual magnitude':magnitude(b,A,date),'Apparent extent':b.extent,'Angular diameter':b.size&&fmt(2*Math.asin(b.size/2/km)*206264.806)+'″'}}/>
  <button className="gold" onClick={()=>show('Compare')}>Compare with another object <ArrowLeftRight/></button>
  </>}
  {tab==='Observing'&&<>
  <p className={n==='Sun'?'warning':''}>{story[2]}</p>
+ {A?.SearchMoonPhase&&n==='Moon'&&<LunarCycle A={A} date={date}/>}
+ {A?.JupiterMoons&&(n==='Jupiter'||b.type==='Moon of Jupiter')&&<MoonTracker {...{A,date,b,loc,select}}/>}
  <Pairs rows={{'Right ascension':(ra/15).toFixed(3)+' h',Declination:dec.toFixed(2)+'°','Visual magnitude':magnitude(b,A,date),'Illuminated disk':light?.fraction,'Lunar phase':light?.moon,'Local altitude':loc&&alt.toFixed(1)+'°','Azimuth':loc&&az.toFixed(1)+'° '+dir(az)}}/>
  <button className="gold" onClick={()=>show('Sky map')}><Compass/>Find in the sky</button>
  </>}
@@ -71,18 +123,23 @@ export function Profile({b,date,A,loc,toggle,fav,show,select}){
 }
 
 export function Compare({b,date,A,select}){
+ const [scale,scaleMode]=useState(false)
  const [left,L]=useState(b.name),[right,R]=useState('Earth'),[speed,V]=useState(17)
  const items=[earth,...bodies],a=find(left),c=find(right),both=!!a.size&&!!c.size
  const span=separation(a,c,date,A)
  const farther=Math.max(a.size,c.size)
- const measures=[
- ['Diameter',o=>o.size&&fmt(o.size)+' km'],['Temperature',o=>o.temp&&o.temp+' °C'],['Rotation',o=>physics[o.name]?.[3]],['Orbit',o=>o.period],
- ['Gravity',o=>physics[o.name]?.[1]+' m/s²'],['Mass',o=>physics[o.name]?.[0]+' Earths'],['Density',o=>physics[o.name]?.[2]+' g/cm³']
- ].filter(([,fn])=>fn(a)||fn(c))
+ const real=scale&&both
+ const ratio=both?fmt(farther/Math.min(a.size,c.size)):null
+ const [big,little]=a.size>c.size?[a,c]:[c,a]
+ const measures=compareMeasures.filter(([,fn])=>fn(a)||fn(c))
  return <>
  <div className="pickers"><select aria-label="First object" value={left} onChange={e=>L(e.target.value)}>{options(items.filter(o=>o!==c))}</select><button aria-label="Swap objects" onClick={()=>{L(right);R(left)}}><ArrowLeftRight/></button><select aria-label="Second object" value={right} onChange={e=>R(e.target.value)}>{options(items.filter(o=>o!==a))}</select></div>
- <div className="scales">{[a,c].map(o=><div className="diameter" key={o.name}><div style={{width:both?(100*o.size/farther)+'%':'100%'}} className={o.name==='Saturn'?'rings':''}><Body b={o} small/></div></div>)}</div>
- <p className="caption">{both?left+' spans '+fmt(a.size/c.size)+' × the diameter of '+right+'. Disks shown to scale, excluding rings.':'Illustrative sizes. A reliable disk diameter is unavailable for this pair.'}</p>
+ {both&&<div className="tabs sizeTabs"><button aria-pressed={!real} onClick={()=>scaleMode(false)}>Close-ups</button><button aria-pressed={real} onClick={()=>scaleMode(true)}>True scale</button></div>}
+ <div className={'scales '+(real?'actual':'closeups')}>{[a,c].map(o=><div key={o.name}>
+ <div className="diameter"><div style={{width:real?(100*o.size/farther)+'%':'100%'}} className={o.name==='Saturn'?'rings':''}><Body b={o} small detail/></div></div>
+ <div className="sizeLabel"><b>{o.name}</b><span>{o.size?o.size.toLocaleString('en-US')+' km':o.extent||o.type}</span></div>
+ </div>)}</div>
+ <p className="caption">{both?<>The diameter of {big.name} is {ratio} times that of {little.name}. <br/>{real?'Disks shown to scale. Rings do not count toward diameter.':'Close-ups are scaled independently.'}</>:'Close-ups are scaled independently. A disk diameter is unavailable for this pair.'}</p>
  <div className="readout"><small>Separation now</small><strong>{span>LY/10?fmt(span/LY)+' light-years':fmt(span)+' km'}</strong>
  <p>Light would take {duration(span/299792.458)} to cross this gap.</p>
  <label>Travel speed<select value={speed} onChange={e=>V(Number(e.target.value))}><option value={.25}>Airliner · 900 km/h</option><option value={17}>Space probe · 17 km/s</option><option value={29979.2458}>10% of light speed</option><option value={149896.229}>50% of light speed</option></select></label>
@@ -93,16 +150,17 @@ export function Compare({b,date,A,select}){
 }
 
 export function Catalog({date,loc,A,saved,status,panel,select}){
- const [q,setQ]=useState(''),[filter,setFilter]=useState('All'),[sort,sortBy]=useState('Featured')
- const list=bodies.filter(o=>(panel!=='Saved'||saved.includes(o.name))&&(filter==='All'||group(o)===filter)&&[o.name,o.type,group(o),...(fixed[o.name]||[])].join(' ').toLowerCase().includes(q.trim().toLowerCase())).map(o=>({...o,...observe(o,date,loc,A)}))
+ const [q,setQ]=useState(''),[filter,setFilter]=useState(panel==='Galaxies'?'Galaxies':'All'),[sort,sortBy]=useState('Featured')
+ const list=bodies.filter(o=>(panel!=='Saved'||saved.includes(o.name))&&(filter==='All'||group(o)===filter)&&[o.name,o.type,group(o),o.galaxy?'Messier '+o.m:'',...(fixed[o.name]||[])].join(' ').toLowerCase().replace(/[’' ]/g,'').includes(q.toLowerCase().replace(/[’' ]/g,''))).map(o=>({...o,...observe(o,date,loc,A)}))
  if(sort==='Nearest')list.sort((a,b)=>a.km-b.km)
  if(sort==='A–Z')list.sort((a,b)=>a.name.localeCompare(b.name))
  return <>
  {panel==='Saved'&&<p>{status}</p>}
- <input type="search" autoFocus aria-label="Search catalog" placeholder="Try Mars, Orion, M45 or red giant" value={q} onChange={e=>setQ(e.target.value)}/>
- <div className="filters">{groups.map(g=><button key={g} aria-pressed={filter===g} onClick={()=>setFilter(g)}>{g}</button>)}</div>
+ <input type="search" autoFocus aria-label="Search catalog" placeholder={panel==='Galaxies'?'Find a galaxy by name, Messier or NGC number':'Try Mars, Orion, M45 or red giant'} value={q} onChange={e=>setQ(e.target.value)}/>
+ {panel!=='Galaxies'&&<div className="filters">{groups.map(g=><button key={g} aria-pressed={filter===g} onClick={()=>setFilter(g)}>{g}</button>)}</div>}
  <div className="row meta"><span>{list.length} {list.length===1?'object':'objects'}</span><select aria-label="Sort objects" value={sort} onChange={e=>sortBy(e.target.value)}><option>Featured</option><option>Nearest</option><option>A–Z</option></select></div>
- {list.map(o=><button key={o.name} className="line result" onClick={()=>select(o.name)}><Body small b={find(o.name)}/><div>{o.name}<div className="fine">{o.type}</div></div><span>{numbers(o,o.km)}</span></button>)}
+ {panel==='Galaxies'&&<p className="fine">Mly means million light-years. Select a galaxy to explore its image and field guide.</p>}
+ {list.map(o=><button key={o.name} className="line result" onClick={()=>select(o.name)}><Body small b={find(o.name)}/><div>{o.name}<div className="fine">{o.galaxy?'M'+o.m+' · ':''}{o.type}</div></div><span>{numbers(o,o.km)}</span></button>)}
  {!list.length&&<p>{panel==='Saved'&&!saved.length?'Use the bookmark beside View details to save an object.':'No matches. Try a different category or name.'}</p>}
  </>
 }
