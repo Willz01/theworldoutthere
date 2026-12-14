@@ -1,9 +1,10 @@
 import React,{useState,useMemo,useRef,useEffect} from 'react'
-import {ArrowUpRight,Bookmark,Copy,Check,Sun,Clock3,LocateFixed,ChevronRight,ArrowLeftRight,Compass,Orbit} from 'lucide-react'
+import {ArrowUpRight,Bookmark,Copy,Check,BookOpen,ChevronLeft,Ruler,Sparkles,Telescope,X,Clock3,LocateFixed,ChevronRight,ArrowLeftRight,Compass,Orbit} from 'lucide-react'
 import {bodies,AU,LY,observe} from './sky'
 import {jovianOffset,compareMeasures,dir,stamp,fmt,duration,earth,find,group,groups,fixed,stories,physics,separation,forecast,crossing,hour,phase} from './guide'
 import {Body} from './art'
 import {photos} from './assets'
+import {fieldData} from './details'
 
 const places={
  Stockholm:[59.33,18.07,'Europe/Stockholm'],Uyo:[5.04,7.93,'Africa/Lagos'],Lagos:[6.52,3.38,'Africa/Lagos'],
@@ -88,38 +89,141 @@ function MoonTracker({date,A,loc,select,b}){
  </div>
 }
 
-export function Profile({b,date,A,loc,toggle,fav,show,select}){
- const n=b.name,p=physics[n],s=fixed[n],story=stories[n],light=phase(b,A,date)
- const {km,ra,dec,alt,az}=observe(b,date,loc,A)
- const [tab,set]=useState('Overview')
- const neighbors=bodies.filter(x=>group(x)===group(b))
- const other=neighbors[(neighbors.indexOf(b)+1)%neighbors.length]
- const isGiant=b.type.endsWith('giant')&&!b.ly
+function useSkyPlace(loc,skyPlace){
+ const here=skyPlace==='Live'&&!!loc
+ const city=skyPlace==='Live'?'Stockholm':skyPlace
+ const pos=useMemo(()=>here?loc:places[city].slice(0,2),[here,loc,city])
+ return {here,city,pos,zone:here?undefined:places[city][2]}
+}
+
+function PlacePicker({here,loc,city,setSkyPlace,requestLocation,finding,msg}){
  return <>
- <div className="summaryHero"><Body small b={b}/><div><small>{b.type}</small><p>{b.info}</p></div></div>
- <div className="tabs">{['Overview','Numbers','Observing'].map(k=><button key={k} aria-pressed={tab===k} onClick={()=>set(k)}>{k}</button>)}</div>
- {tab==='Overview'&&<>
- <h3>{story[0]}</h3><p>{story[1]}</p>
- {(n==='Moon'||n==='Jupiter'||b.type==='Moon of Jupiter')&&A&&<button className="pill" onClick={()=>set('Observing')}><Clock3/>{n==='Moon'?'Upcoming lunar phases':'Track Jupiter’s moons'}</button>}
- <div className="highlight"><Orbit/>{story[3]}</div>
- <Pairs rows={{Discovery:b.discovery,Composition:p?.[5],Designation:s?.[0],Constellation:s?.[1],'Apparent extent':b.extent,'Spectral class':group(b)==='Stars'?s?.[2]:undefined,'Orbits':b.period&&(b.type==='Moon of Jupiter'?'Jupiter':n==='Moon'?'Earth':n==='Sun'?'Milky Way center':'Sun'),'Orbital period':b.period}}/>
- <button className="line" onClick={()=>select(other.name)}><Body b={other} small/>Explore {other.name}<span><ChevronRight/></span></button>
- </>}
- {tab==='Numbers'&&<>
- <Pairs rows={{Distance:b.ly?fmt(b.ly)+' light-years':Math.round(km).toLocaleString('en-US')+' km','Astronomical units':fmt(km/AU)+' AU','One-way light time':duration(km/299792.458),'Mean diameter':b.size&&'≈ '+b.size.toLocaleString('en-US')+' km','Earth diameters':b.size&&fmt(b.size/earth.size)+' ×',[isGiant?'Atmospheric temperature':group(b)==='Stars'?'Photosphere':'Surface temperature']:b.temp&&b.temp+' °C','Rotation period':p?.[3],'Mass in Earths':p&&fmt(p[0]),[isGiant?'Cloud-level gravity':'Gravity']:p&&p[1]+' m/s²','Mean density':p&&p[2]+' g/cm³','Escape velocity':p&&p[4]+' km/s','Visual magnitude':magnitude(b,A,date),'Apparent extent':b.extent,'Angular diameter':b.size&&fmt(2*Math.asin(b.size/2/km)*206264.806)+'″'}}/>
- <button className="gold" onClick={()=>show('Compare')}>Compare with another object <ArrowLeftRight/></button>
- </>}
- {tab==='Observing'&&<>
- <p className={n==='Sun'?'warning':''}>{story[2]}</p>
- {A?.SearchMoonPhase&&n==='Moon'&&<LunarCycle A={A} date={date}/>}
- {A?.JupiterMoons&&(n==='Jupiter'||b.type==='Moon of Jupiter')&&<MoonTracker {...{A,date,b,loc,select}}/>}
- <Pairs rows={{'Right ascension':(ra/15).toFixed(3)+' h',Declination:dec.toFixed(2)+'°','Visual magnitude':magnitude(b,A,date),'Illuminated disk':light?.fraction,'Lunar phase':light?.moon,'Local altitude':loc&&alt.toFixed(1)+'°','Azimuth':loc&&az.toFixed(1)+'° '+dir(az)}}/>
- <button className="gold" onClick={()=>show('Sky map')}><Compass/>Find in the sky</button>
- </>}
- <div className="profileActions"><button className="pill" onClick={toggle}><Bookmark fill={fav?'currentColor':'none'}/>{fav?'Saved':'Save object'}</button><CopyLink b={b}/></div>
- <div className="fine">{date.toUTCString()} · {b.ly?'Catalog estimate':A?'Astronomy Engine':b.type==='Moon of Jupiter'?'Jupiter center estimate':'Approximate orbit'}</div>
- <Credit b={b}/>
+  <div className="row preview">
+   <select aria-label="Preview city" value={here?'Live':city} onChange={e=>setSkyPlace(e.target.value)}>
+    {loc&&<option value="Live">My location</option>}{Object.keys(places).map(c=><option key={c}>{c}</option>)}
+   </select>
+   <button className="pill" disabled={finding||here} onClick={()=>{setSkyPlace('Live');if(!loc)requestLocation()}}><LocateFixed/>{here?'Live location':finding?'Locating…':'Use my location'}</button>
+  </div>
+  {!loc&&msg&&<p role="status">{msg}</p>}
  </>
+}
+
+function Observing({b,date,A,loc,show,select,skyPlace,...picker}){
+ const {here,city,pos,zone}=useSkyPlace(loc,skyPlace)
+ const [offset,change]=useState(0)
+ const rows=useMemo(()=>forecast(b,date,pos,A),[b,date,pos,A])
+ const at=rows[offset].at
+ const {ra,dec,alt,az}=observe(b,at,pos,A)
+ const light=phase(b,A,at)
+ const n=b.name
+ return <>
+  <div className="guideColumns viewing">
+   <div>
+    <h3>{n==='Sun'?'Solar observing':n==='Galactic Center'?'Looking toward the center':'How to spot '+(n==='Moon'?'the ':'')+n}</h3>
+    <p className={n==='Sun'?'warning':''}>{stories[n][2]}</p>
+    <div className="viewTime"><Clock3/>{stamp(at,zone)} · {here?'device time':city}</div>
+    <Pairs rows={{'Right ascension':(ra/15).toFixed(3)+' h',Declination:dec.toFixed(2)+'°','Visual magnitude':magnitude(b,A,at),'Illuminated disk':light?.fraction,'Lunar phase':light?.moon,'Altitude':alt.toFixed(1)+'°','Azimuth':az.toFixed(1)+'° '+dir(az)}}/>
+    <button className="pill" onClick={()=>show('Sky map',offset)}><Compass/>Find in the sky</button>
+   </div>
+   <div className="guideForecast">
+    <small>{here?'Your sky':'City preview'}</small>
+    <PlacePicker {...{here,city,loc,...picker}}/>
+    <div className="row meta"><strong>{stamp(at,zone)} · {daylight(rows[offset].sun)}</strong><button className="pill" onClick={()=>change(0)}>Now</button></div>
+    <input className="slider" type="range" min="0" max="96" value={offset} aria-label="Observing time" aria-valuetext={stamp(at,zone)} onChange={e=>change(+e.target.value)}/>
+    <Altitude rows={rows} value={offset} change={change} zone={zone}/>
+    <div className="fine forecastNote">Estimated every 15 minutes. Dark windows require the Sun below −12°. Weather, glare and terrain can affect visibility.</div>
+   </div>
+  </div>
+  {A?.SearchMoonPhase&&n==='Moon'&&<LunarCycle A={A} date={date}/>}
+  {A?.JupiterMoons&&(n==='Jupiter'||b.type==='Moon of Jupiter')&&<MoonTracker {...{A,date,b,loc,select}}/>}
+ </>
+}
+
+const guideTabs=[['Overview',BookOpen],['Numbers',Ruler],['Observing',Telescope]]
+
+export function Profile(props){
+ const {b,date,A,loc,toggle,fav,show,close,path,browse}=props
+ const n=b.name,s=fixed[n],story=stories[n]
+ const {km}=observe(b,date,loc,A)
+ const {range,light,overview,distance,properties}=fieldData(b,km,magnitude(b,A,date))
+ const [tab,set]=useState('Overview')
+ const tabs=useRef(null)
+ const moon=n==='Moon',jovian=n==='Jupiter'||b.type==='Moon of Jupiter'
+ function openTab(label,jumpToMoons=false){
+  set(label)
+  const bar=tabs.current,dialog=bar.closest('dialog')
+  if(jumpToMoons){
+   requestAnimationFrame(()=>{
+    const panel=dialog.querySelector('.moonPanel')
+    if(!panel||!bar.isConnected)return
+    panel.tabIndex=-1
+    panel.focus({preventScroll:true})
+    panel.scrollIntoView({block:'start',behavior:'instant'})
+   })
+  }else if(dialog.scrollTop>0){
+   // Keep the new section immediately below the pinned controls.
+   requestAnimationFrame(()=>{
+    if(bar.isConnected)dialog.scrollTop=bar.previousElementSibling.offsetHeight
+   })
+  }
+ }
+ function cycle(step){
+   set('Overview')
+   browse(step)
+ }
+ return <div className="fieldGuide" style={{'--tint':'#'+b.color}}>
+  <div className="guideToolbar">
+   <div className="guideStepper">
+    <button title={'Previous · '+path.at(-1)} aria-label={'Previous details · '+path.at(-1)} onClick={()=>cycle(-1)}><ChevronLeft/></button>
+    <span><b>{String(path.index+1).padStart(2,'0')}</b> / {String(path.names.length).padStart(2,'0')}</span>
+    <button title={'Next · '+path.at(1)} aria-label={'Next details · '+path.at(1)} onClick={()=>cycle(1)}><ChevronRight/></button>
+   </div>
+   <div className="guideTools">
+    <button className="guideSave" aria-pressed={fav} onClick={toggle} title={fav?'Remove from saved':'Save object'}><Bookmark fill={fav?'currentColor':'none'}/>{fav?'Saved':'Save'}</button>
+    <CopyLink key={n} b={b}/>
+    <button aria-label="Close" onClick={close}><X/></button>
+   </div>
+  </div>
+  <div className="guideHero" key={n}>
+   <div className={b.galaxy||group(b)==='Deep sky'?'guideArt deep':'guideArt'} aria-hidden="true"><i/><Body b={b} small detail/></div>
+   <div className="guideIntro">
+    <small>{b.type} <span>·</span> {b.galaxy?'M'+b.m:b.ly?s[1]:'Solar System'}</small>
+    <h2 aria-live="polite" className={n.length>9?'long':''}>{n}</h2>
+    <p>{b.info}</p>
+   </div>
+   <div className="guideMetrics">
+    <div><small><Orbit/>{loc?'Distance from you':'Distance from Earth'}</small><strong>{range}</strong></div>
+    <div><small><Clock3/>Light travel time</small><strong>{light}</strong></div>
+   </div>
+  </div>
+  <div className="guideTabs" ref={tabs} role="group" aria-label="Detail sections">
+   {guideTabs.map(([label,Icon])=><button key={label} data-tab={label} aria-pressed={tab===label} onClick={()=>openTab(label)}><Icon/>{label}</button>)}
+  </div>
+  <div className="guidePage" key={n+tab} role="region" aria-label={tab}>
+   {tab==='Overview'&&<div className="guideColumns">
+    <div className="guideStory">
+     <h3>{story[0]}</h3><p>{story[1]}</p>
+     <div className="guideNote"><Sparkles/>{story[3]}</div>
+     {((moon&&A?.SearchMoonPhase)||(jovian&&A?.JupiterMoons))&&<button className="pill" onClick={()=>openTab('Observing',true)}><Clock3/>{moon?'Upcoming lunar phases':'Track Jupiter’s moons'}</button>}
+    </div>
+    <div className="guideFacts"><small>At a glance</small><Pairs rows={overview}/></div>
+   </div>}
+   {tab==='Numbers'&&<>
+    <div className="guideColumns">
+     <div><h3>Distance &amp; appearance</h3><Pairs rows={distance}/></div>
+     <div><h3>{b.size?'Physical properties':'Catalog details'}</h3>
+      <Pairs rows={b.size?properties:{...overview,...properties}}/>
+     </div>
+    </div>
+    <button className="gold" onClick={()=>show('Compare')}>Compare with another object <ArrowLeftRight/></button>
+   </>}
+   {tab==='Observing'&&<Observing {...props}/>}
+   <div className="guideFoot">
+    <Credit b={b}/>
+    <span className="fine">{b.ly?'Catalog estimate':A?'Astronomy Engine':b.type==='Moon of Jupiter'?'Jupiter center estimate':'Approximate orbit'} · {date.toLocaleTimeString('en-GB',{timeZone:'UTC',hour:'2-digit',minute:'2-digit'})} UTC</span>
+   </div>
+  </div>
+ </div>
 }
 
 export function Compare({b,date,A,select}){
@@ -257,14 +361,12 @@ function Altitude({rows,value,change,zone}){
  {best&&<button className="pill" onClick={()=>change(rows.indexOf(best))}><Clock3/>Jump to dark window</button>}
  </>
 }
-export function SkyMap({b,date,A,loc,select,requestLocation,finding,msg}){
- const [city,setCity]=useState('Stockholm'),[useDevice,device]=useState(true),[offset,change]=useState(0),[lines,toggleLines]=useState(true),[count,setCount]=useState(null)
+export function SkyMap({b,date,A,loc,select,requestLocation,finding,msg,skyPlace,setSkyPlace,initialOffset=0}){
+ const [offset,change]=useState(initialOffset),[lines,toggleLines]=useState(true),[count,setCount]=useState(null)
  const parent=b.type==='Moon of Jupiter'?'Jupiter':b.name
  const [target,focus]=useState(parent)
  const named=bodies.filter(o=>o.type!=='Moon of Jupiter'),object=find(target)
- const here=useDevice&&!!loc
- const pos=useMemo(()=>here?loc:places[city].slice(0,2),[here,loc,city])
- const zone=here?undefined:places[city][2]
+ const {here,city,pos,zone}=useSkyPlace(loc,skyPlace)
  const at=useMemo(()=>new Date(+date+offset*hour/4),[date,offset])
  const rows=useMemo(()=>forecast(object,date,pos,A),[object,date,pos,A])
  const list=named.map(o=>({...o,...observe(o,at,pos,A)})).sort((a,b)=>b.alt-a.alt)
@@ -280,12 +382,7 @@ export function SkyMap({b,date,A,loc,select,requestLocation,finding,msg}){
    {ly!==undefined&&<text x={lx} y={ly}>{o.name}</text>}</g>
  })
  return <>
- <div className="row preview">
- <select aria-label="Preview city" value={here?'Live':city} onChange={e=>{device(e.target.value==='Live');if(e.target.value!=='Live')setCity(e.target.value)}}>
- {loc&&<option value="Live">My location</option>}{Object.keys(places).map(c=><option key={c}>{c}</option>)}</select>
- <button className="pill" disabled={finding||here} onClick={()=>{device(true);if(!loc)requestLocation()}}><LocateFixed/>{here?'Live location':finding?'Locating…':'Use my location'}</button>
- </div>
- {!loc&&msg&&<p role="status">{msg}</p>}
+ <PlacePicker {...{here,loc,city,setSkyPlace,requestLocation,finding,msg}}/>
  <div className="skyLayout">
  <div>
  <div className="row meta"><small>{here?'Local sky':'City preview'}</small><span>{daylight(rows[offset].sun)}</span></div>

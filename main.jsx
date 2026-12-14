@@ -19,6 +19,7 @@ import {duration,physics,fixed,dir,find} from './guide'
 
 import Postcard from './Postcard.jsx'
 import './finish.css'
+import './details.css'
 
 const config=import.meta.env.VITE_FIREBASE_CONFIG
 const num=n=>n.toLocaleString('en-US',{maximumSignificantDigits:4})
@@ -49,13 +50,17 @@ function App(){
     tourShelf.current.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
    })
  }
- function visit(n,sequence=null,keepFull=false){
+ function visit(n,sequence=null,keepFull=false,view=''){
   announce('')
   if(name!==n)history.pushState(null,'','#'+slug(n))
-  setTour(sequence);choose(n);open('');setZoom(1);expand(keepFull)
-  if(!keepFull)window.scrollTo({top:0,behavior:'instant'})
+  setTour(sequence);choose(n);open(view);setZoom(1);expand(keepFull)
+  if(!keepFull&&!view)window.scrollTo({top:0,behavior:'instant'})
  }
  function select(n){visit(n)}
+ function browseProfile(step){
+   const next=path.at(step)
+   visit(next,tour,full,next)
+ }
  function advance(step){visit(path.at(step),tour,full)}
  function finishTour(){
    setTour(null);browseTours()
@@ -76,7 +81,11 @@ function App(){
    document.title=name+' · The World Out Here'
    return()=>{window.removeEventListener('keydown',keys);window.removeEventListener('hashchange',back)}
  },[name,panel,tour,full])
- function show(p){open(p)}
+ const [mapOffset,setMapOffset]=state(0)
+ function show(p,offset=0){
+   if(p==='Sky map')setMapOffset(offset)
+   open(p)
+ }
  function toggle(){
  announce(fav?'Removed from saved':'Saved to collection')
  let next=fav?saved.filter(n=>n!==name):[...saved,name]
@@ -142,6 +151,8 @@ function App(){
  const phys=physics[name],star=fixed[name]
  const stats=phys?[['Diameter',b.size.toLocaleString('en-US')+' km'],['Temperature',b.temp+' °C'],['Rotation',phys[3].split(' ·')[0]]]:[['Constellation',star[1]],['Magnitude',star[3].split(' ·')[0]],[b.temp?'Temperature':'Catalog',b.temp?b.temp+' °C':star[0].split(' ·')[0]]]
  const context={b,A,date,loc,select,fav,toggle,show}
+ const [skyPlace,setSkyPlace]=state('Live')
+ const skyOptions={skyPlace,setSkyPlace,requestLocation,finding,msg}
  return <>
  <Stars/>
  <div className="home" id="top" tabIndex={-1}>
@@ -198,14 +209,14 @@ function App(){
  <strong>Start tour <ArrowUpRight/></strong></button>)}</div>
  </div>
  <Discover {...{date,A,loc,select,show}}/>
- <dialog aria-label={panel} className={panel==='Sky map'&&'wide'||''} ref={modal} onCancel={()=>open('')} onClick={e=>{if(e.target===modal.current)open('')}}><article>
- <div className="row"><h2>{panel}</h2><button aria-label="Close" onClick={()=>open('')}><X/></button></div>
+ <dialog aria-label={panel} className={panel===name?'objectDialog':panel==='Sky map'?'wide':''} ref={modal} onCancel={()=>open('')} onClick={e=>{if(e.target===modal.current)open('')}}><article>
+ {panel!==name&&<div className="row"><h2>{panel}</h2><button aria-label="Close" onClick={()=>open('')}><X/></button></div>}
  <DiscoverPanel {...{panel,show,status}}/>
  {panel==='Postcard'&&<Postcard b={b} source={scene.current.querySelector('canvas')} distance={distance(km,unit)} travel={duration(km/299792.458)} local={!!loc} date={date} filename={slug(name)+'-postcard.png'}/>}
- {panel===name&&<Profile {...context}/>}
+ {panel===name&&<Profile {...context} {...skyOptions} path={path} browse={browseProfile} close={()=>open('')}/>}
  {panel==='Compare'&&<Compare {...context}/>}
  {['Catalog','Saved','Galaxies'].includes(panel)&&<Catalog key={panel} {...{date,A,loc,saved,status,panel,select}}/>}
- {panel==='Sky map'&&<SkyMap {...context} {...{requestLocation,finding,msg}}/>}
+ {panel==='Sky map'&&<SkyMap {...context} {...skyOptions} initialOffset={mapOffset}/>}
  {panel==='Live location'&&<>
  <p role="status">{loc?'Your sky and nearby distances follow your device while this page is open.':finding?'Allow location access in your browser to see the sky above you.':msg||'Use your device’s location to see your local sky.'}</p>
  <p>Your position stays on this device. {loc?'':'Distances use Earth’s center until a location is available.'}</p>
