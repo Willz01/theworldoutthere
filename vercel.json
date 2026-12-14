@@ -1,0 +1,68 @@
+{
+  "rewrites": [
+    {
+      "source": "/sky-02308.jpg",
+      "destination": "https://images-assets.nasa.gov/image/PIA02308/PIA02308~large.jpg"
+    },
+    {
+      "source": "/sky-19048.jpg",
+      "destination": "https://images-assets.nasa.gov/image/PIA19048/PIA19048~large.jpg"
+    },
+    {
+      "source": "/sky-01666.jpg",
+      "destination": "https://images-assets.nasa.gov/image/PIA01666/PIA01666~large.jpg"
+    },
+    {
+      "source": "/sky-03456.jpg",
+      "destination": "https://images-assets.nasa.gov/image/PIA03456/PIA03456~large.jpg"
+    },
+    {
+      "source": "/sky-08653.jpg",
+      "destination": "https://images-assets.nasa.gov/image/PIA08653/PIA08653~large.jpg"
+    },
+    {
+      "source": "/sky-13932.jpg",
+      "destination": "https://images-assets.nasa.gov/image/PIA13932/PIA13932~large.jpg"
+    },
+    {
+      "source": "/sky-mercury.jpg",
+      "destination": "https://www.solarsystemscope.com/textures/download/2k_mercury.jpg"
+    },
+    {
+      "source": "/sky-venus_atmosphere.jpg",
+      "destination": "https://www.solarsystemscope.com/textures/download/2k_venus_atmosphere.jpg"
+    },
+    {
+      "source": "/sky-mars.jpg",
+      "destination": "https://www.solarsystemscope.com/textures/download/2k_mars.jpg"
+    },
+    {
+      "source": "/sky-jupiter.jpg",
+      "destination": "https://www.solarsystemscope.com/textures/download/2k_jupiter.jpg"
+    },
+    {
+      "source": "/sky-saturn.jpg",
+      "destination": "https://www.solarsystemscope.com/textures/download/2k_saturn.jpg"
+    },
+    {
+      "source": "/sky-uranus.jpg",
+      "destination": "https://www.solarsystemscope.com/textures/download/2k_uranus.jpg"
+    },
+    {
+      "source": "/sky-neptune.jpg",
+      "destination": "https://www.solarsystemscope.com/textures/download/2k_neptune.jpg"
+    },
+    {
+      "source": "/sky-moon.jpg",
+      "destination": "https://www.solarsystemscope.com/textures/download/2k_moon.jpg"
+    },
+    {
+      "source": "/sky-sun.jpg",
+      "destination": "https://www.solarsystemscope.com/textures/download/2k_sun.jpg"
+    },
+    {
+      "source": "/sky-stars_milky_way.jpg",
+      "destination": "https://www.solarsystemscope.com/textures/download/2k_stars_milky_way.jpg"
+    }
+  ]
+}
