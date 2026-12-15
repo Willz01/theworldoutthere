@@ -2,7 +2,6 @@
 body:has(.immersive) .discovery{visibility:hidden}
 .primaryNav{gap:clamp(0px,1vw,22px)}
 .primaryNav button{padding-inline:9px}
-.tourArt canvas{max-width:100%}
 .disBlock{position:relative;margin:0 5%;padding:clamp(50px,6.6vw,120px) 2%;border-top:1px solid var(--edge)}
 .disBlock h2{margin:18px 0 16px;font:normal clamp(40px,4.4vw,82px)/1.07 Georgia;letter-spacing:-.05em}
 .disBlock p{font-size:clamp(15px,1.1vw,19px);color:#bec3ce;max-width:49ch;margin:16px 0;line-height:1.7}
@@ -132,7 +131,6 @@ body:has(.immersive) .discovery{visibility:hidden}
  .footInside>div:last-child small{width:100%}
  .footBase{font-size:12px}
  .earthLimb{--curve:27.5vw}
- .tourCard .tourArt canvas{width:110%;max-width:110%}
 }
 @media(max-width:440px){.primaryNav button svg{display:none}.primaryNav button{font-size:12px}}
 @media(max-width:359px){.primaryNav button{font-size:11px;padding-inline:1px}.moonDays canvas{width:19px}.dateNav{gap:6px}.dateNav .round{width:30px;height:30px;padding:5px}.footInside .brand{font-size:21px}}

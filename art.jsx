@@ -37,6 +37,7 @@ export function Body({b,small=false,rotate=false,detail=false}){
      if(small){
        const key=b.name+(src?'map':'preview')+(detail?'detail':'')
        if(!cache.has(key)){
+         if(cache.size>=80)cache.delete(cache.keys().next().value)
          const tile=document.createElement('canvas')
          draw(tile,b,detail?'detail':true,src);cache.set(key,tile)
        }
@@ -56,7 +57,7 @@ export function Body({b,small=false,rotate=false,detail=false}){
    }else load()
    return ()=>{active=false;observer?.disconnect();cancelAnimationFrame(frame);c.onpointerdown=c.onpointermove=c.onlostpointercapture=c.ondblclick=null}
  },[b,small,rotate,detail])
- const glow=b.ly||b.name==='Sun',deep=b.galaxy||/Nebula|Center|Pleiades/.test(b.name)
+ const glow=(b.ly&&!b.exo)||b.name==='Sun',deep=b.galaxy||/Nebula|Center|Pleiades/.test(b.name)
  return <canvas className={rotate?"rotatable":""} aria-label={b.name+' illustration'} style={{mixBlendMode:photos[b.name]?'screen':undefined,filter:glow&&!deep?'drop-shadow(0 0 '+(small?5:28)+'px #'+b.color+'99) drop-shadow(0 0 '+(small?10:62)+'px #'+b.color+'55)':undefined}} ref={ref}/>
 }
 export function Stars(){

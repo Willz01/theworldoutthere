@@ -4,6 +4,11 @@ import {photos,maps,urls,pathFor,jovianMaps} from './assets.js'
 
 // Serve maps from our own deployment for canvas access and predictable caching.
 export default {
+ // Keep independent catalog snapshots cacheable across UI releases.
+ build:{rollupOptions:{output:{manualChunks(id){
+  if(id.endsWith('/data/stars.json'))return 'stellar-data'
+  if(id.endsWith('/data/planets.json'))return 'exoplanet-data'
+ }}}},
  plugins:[{
   name:'astronomy-assets', apply:'build',
   async writeBundle({dir}){

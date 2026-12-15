@@ -20,6 +20,7 @@ import {duration,physics,fixed,dir,find} from './guide'
 import Postcard from './Postcard.jsx'
 import './finish.css'
 import './details.css'
+import './atlas.css'
 
 const config=import.meta.env.VITE_FIREBASE_CONFIG
 const num=n=>n.toLocaleString('en-US',{maximumSignificantDigits:4})
@@ -34,7 +35,7 @@ function App(){
  const {scene,zoom,pan,setZoom}=useLens()
  const [saved,save]=state(JSON.parse(localStorage.getItem('saved')||'[]')),[loc,place]=state(null),[finding,setFinding]=state(false),[status,setStatus]=state('Saved on this device'),[msg,message]=state('')
  const cloud=useRef(),rail=useRef(),modal=useRef(),changed=useRef(false)
- const b=bodies.find(o=>o.name===name),fav=saved.includes(name),{km,alt,az,ra,dec}=observe(b,date,loc,A)
+ const b=find(name),fav=saved.includes(name),{km,alt,az,ra,dec}=observe(b,date,loc,A)
  const [notice,announce]=state('')
  useEffect(()=>{
    if(!notice)return
@@ -108,7 +109,7 @@ function App(){
    const scroll=animate=>{
      const frame=row.getBoundingClientRect(),tile=active.getBoundingClientRect()
      row.scrollBy({left:tile.left-frame.left+(tile.width-frame.width)/2,
-       behavior:animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'instant'})
+       behavior:animate&&path.names.length<=21&&!matchMedia('(prefers-reduced-motion: reduce)').matches?'smooth':'instant'})
    }
    scroll(row.dataset.ready==='yes')
    row.dataset.ready='yes'
@@ -149,7 +150,7 @@ function App(){
  }
  
  const phys=physics[name],star=fixed[name]
- const stats=phys?[['Diameter',b.size.toLocaleString('en-US')+' km'],['Temperature',b.temp+' °C'],['Rotation',phys[3].split(' ·')[0]]]:[['Constellation',star[1]],['Magnitude',star[3].split(' ·')[0]],[b.temp?'Temperature':'Catalog',b.temp?b.temp+' °C':star[0].split(' ·')[0]]]
+ const stats=b.exo?[['Discovery',b.exo.year],['Orbit',b.period||'Unknown'],[b.exo.estimated?'Est. radius':'Radius',b.exo.radius?num(b.exo.radius)+' R⊕':'Unknown']]:phys?[['Diameter',b.size.toLocaleString('en-US')+' km'],['Temperature',b.temp+' °C'],['Rotation',phys[3].split(' ·')[0]]]:[['Constellation',star[1]],['Magnitude',star[3].split(' ·')[0]],[b.temp?'Temperature':'Catalog',b.temp?b.temp+' °C':star[0].split(' ·')[0]]]
  const context={b,A,date,loc,select,fav,toggle,show}
  const [skyPlace,setSkyPlace]=state('Live')
  const skyOptions={skyPlace,setSkyPlace,requestLocation,finding,msg}
@@ -167,11 +168,11 @@ function App(){
  <div className="model" key={name} style={{scale:zoom,translate:pan,transform:b.galaxy?'none':undefined}}><Body b={b} rotate={!!maps[name]}/></div>
  </div>
  <div className="coordinates"><span title="Right ascension">RA {Math.floor(ra/15)}h {String(Math.floor(ra*4%60)).padStart(2,'0')}m</span><span title="Declination">DEC {dec>0?'+':''}{dec.toFixed(2)}°</span></div>
- <div className="sceneHint"><MoveHorizontal/>{zoom>1?'Drag to pan · Double tap to reset':(maps[name]?'Drag to rotate · ':b.galaxy?'ESA/Hubble · ':photos[name]?'NASA imagery · ':'')+'Scroll or pinch to zoom'}</div>
+ <div className="sceneHint"><MoveHorizontal/>{zoom>1?'Drag to pan · Double tap to reset':(b.exo?'Artist’s impression · ':maps[name]?'Drag to rotate · ':b.galaxy?'ESA/Hubble · ':photos[name]?'NASA imagery · ':'')+'Scroll or pinch to zoom'}</div>
  <section><small><em/>{b.type} <b>·</b> {b.galaxy?'Beyond the Milky Way':b.ly?'Milky Way':'Solar System'}</small>
- <h1 key={name} aria-live="polite" className={name.length>8?'long':''}>{name}</h1>
+ <h1 key={name} aria-live="polite" className={name.length>14?'catalogTitle':name.length>8?'long':''}>{name}</h1>
  <div className="dataRow">{stats.map(([label,value])=><div key={label}><div className="label">{label}</div><strong>{value}</strong></div>)}</div>
- <div className="label">Distance from {loc?'your location':'Earth'}</div>
+ <div className="label">{b.exo?'System distance from ':'Distance from '}{loc?'your location':'Earth'}</div>
  <div className="distance"><Orbit/><span>{distance(km,unit)}</span><select aria-label="Distance units" value={unit} onChange={e=>setUnit(e.target.value)}>{['Auto','km','mi','AU','ly'].map(u=><option key={u}>{u}</option>)}</select></div>
  <p className="light"><Clock3/>Light travel time · {duration(km/299792.458)}</p>
  {loc&&<button className="where" onClick={()=>show('Sky map')}><Compass/>{Math.abs(alt).toFixed(1)}° {alt>=0?'above':'below'} horizon · {dir(az)} {Math.round(az)}°</button>}
@@ -192,11 +193,11 @@ function App(){
  <div className="objectShelf">
  <div className="row exploreRow">
  <div className="browseGroup"><button className="browseTitle" onClick={()=>show('Catalog')}><Orbit/>Explore the sky<ChevronRight/></button><span className="upNext" aria-live="polite">{String(path.index+1).padStart(2,'0')} / {String(path.names.length).padStart(2,'0')}<span className="positionTrack"><i style={{width:(path.index+1)/path.names.length*100+'%'}}/></span></span></div>
- <div className="railActions"><button className="tourLink" onClick={browseTours}>Guided tours <ChevronDown/></button><button onClick={()=>show('Galaxies')}>Galaxies</button><button aria-label="Surprise me" title="Surprise me" onClick={()=>advance(1+Math.floor(Math.random()*(path.names.length-1)))}><Shuffle/></button><button onClick={()=>show('Catalog')}>View all {bodies.length} <ArrowUpRight/></button></div>
+ <div className="railActions"><button className="tourLink" onClick={browseTours}>Guided tours <ChevronDown/></button><button onClick={()=>show('Galaxies')}>Galaxies</button><button aria-label="Surprise me" title="Surprise me" onClick={()=>advance(1+Math.floor(Math.random()*(path.names.length-1)))}><Shuffle/></button><button onClick={()=>show('Catalog')}>View all {bodies.length.toLocaleString('en-US')} <ArrowUpRight/></button></div>
  </div>
  <div className="strip">
  <button className="step prev" title={'Previous · '+path.at(-1)} aria-label={'Previous · '+path.at(-1)} onClick={()=>advance(-1)}><ChevronLeft/><span>Previous</span></button>
- <div ref={rail} className="rail">{path.names.map(n=><button key={n} aria-current={name===n?'true':undefined} style={{'--tint':'#'+find(n).color}} className={name===n?'active':''} onClick={()=>visit(n,tour)}><Body b={find(n)} small/><span>{n}</span></button>)}</div>
+ <div ref={rail} className="rail">{path.names.slice(Math.max(0,path.index-10),path.index+11).map(n=><button key={n} aria-current={name===n?'true':undefined} style={{'--tint':'#'+find(n).color}} className={name===n?'active':''} onClick={()=>visit(n,tour)}>{find(n).extended?<span className={find(n).exo?'atlasPlanet':'atlasStar'} aria-hidden="true"/>:<Body b={find(n)} small/>}<span>{n}</span></button>)}</div>
  <button className="step next" title={'Next · '+path.at(1)} aria-label={'Next · '+path.at(1)} onClick={()=>advance(1)}><ChevronRight/><span>Next</span></button>
  </div>
  </div>
@@ -204,7 +205,7 @@ function App(){
  <div id="tours" className="tours" ref={tourShelf} tabIndex={-1} role="region" aria-label="Guided tours">
  <div className="tourHeader"><div><small><Orbit/> Explore by theme</small><h2>Guided tours</h2></div><button className="pill" onClick={()=>show('Sky map')}><Compass/>Sky map</button></div>
  <div className="tourGrid">{tours.map(t=><button className="tourCard" key={t.title} onClick={()=>visit(t.stops[0][0],t)}>
- <div className="tourArt" style={{'--tint':'#'+find(t.cover).color}}><Body b={find(t.cover)} small detail/></div>
+ <div aria-hidden="true" className="tourArt" style={{'--tint':'#'+find(t.cover).color}}><Body b={find(t.cover)} small detail/></div>
  <small>{t.stops.length} stops</small><h3>{t.title}</h3><p>{t.intro}</p>
  <strong>Start tour <ArrowUpRight/></strong></button>)}</div>
  </div>

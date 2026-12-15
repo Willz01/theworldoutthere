@@ -88,7 +88,7 @@ dialog[aria-label="Postcard"]{width:min(94vw,490px)}
 .step svg{padding:11px}
 .tourCard{background:linear-gradient(150deg,#161c29c9,#080b11eb)}
 .tourArt{position:relative;isolation:isolate}
-.tourArt:before{inset:-20% -25%;background:radial-gradient(ellipse at center,color-mix(in srgb,var(--tint) 21%,transparent),transparent 64%)}
+.tourArt:before{inset:0;background:radial-gradient(ellipse closest-side,color-mix(in srgb,var(--tint) 20%,transparent),transparent 100%)}
 .tourCard p{line-height:1.6}
 .tourCard small{gap:8px}
 .tourCard small:before{content:'';height:1px;width:16px;background:var(--gold)}

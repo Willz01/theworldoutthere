@@ -1,0 +1,64 @@
+main h1.catalogTitle{font-size:clamp(35px,3.8vw,72px);overflow-wrap:anywhere}
+.guideIntro h2,.guideColumns h3,.dataRow strong,.guideColumns dd,.sizeLabel b,.rail span{overflow-wrap:anywhere}
+.rail span{max-height:2.26em;overflow:hidden}
+.rail .atlasStar,.rail .atlasPlanet,.resultArt i,.related i{
+ display:block;flex:none;width:36px;height:36px;border-radius:50%;
+ background:radial-gradient(circle at 30% 32%,#fff6,transparent 35%),radial-gradient(circle at 27% 32%,var(--tint) 24%,color-mix(in srgb,var(--tint),black 60%) 61%,#030409 73%)
+}
+.resultArt{display:grid;place-items:center;flex:none;width:68px;height:42px}
+.rail .atlasStar,.resultArt .atlasStar{background:radial-gradient(circle at 45% 45%,#fff,var(--tint) 65%,color-mix(in srgb,var(--tint),#c75d28 30%));box-shadow:0 0 15px color-mix(in srgb,var(--tint),transparent 50%)}
+.rail .atlasStar,.rail .atlasPlanet{width:44px;height:44px;margin:auto}
+.result>div{min-width:0;overflow-wrap:anywhere}
+.result>span{white-space:nowrap;flex:none;margin-left:auto}
+.loadMore{margin:18px auto 0}
+.filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-radius:20px}
+.filters button:first-child{grid-column:span 2}
+.filters button{justify-content:center;min-width:0}
+.extraData>div,.related{border-top:1px solid var(--edge);margin-top:20px;padding-top:20px}
+.related>div{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.related button{border:1px solid var(--edge);border-radius:30px;font-size:13px;padding:10px 14px;max-width:100%;overflow-wrap:anywhere}
+.related svg{width:14px;height:14px;color:var(--gold)}
+.related button:hover,.targetPicker>button:hover{border-color:var(--gold)}
+.related i{width:16px;height:16px}
+.targetPicker{position:relative;flex:1;min-width:0}
+.targetPicker>button{width:100%;border-radius:12px;border:1px solid var(--edge);background:#10131c;justify-content:space-between;font-size:14px;padding:12px}
+.targetPicker>button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.targetPicker svg{flex:none;color:var(--gold)}
+.targetResults{position:absolute;top:calc(100% + 6px);left:0;z-index:5;width:max(100%,min(72vw,275px));border-radius:16px;border:1px solid var(--edge);padding:10px;background:#10131c;box-shadow:0 18px 40px #000b}
+.pickers .targetPicker:last-child .targetResults,.pickTarget .targetResults{left:auto;right:0}
+.targetResults input{margin:0 0 6px;padding:10px}
+.targetResults>div{overflow:auto;max-height:210px}
+.targetResults button{width:100%;text-align:left;padding:10px;border-radius:8px;font-size:14px;justify-content:flex-start}
+.targetResults button:hover,.targetResults button:focus-visible{background:#ffffff12;color:var(--gold)}
+@media(max-width:760px){
+ .resultArt{width:47px}
+ .resultArt i{width:29px;height:29px}
+ .rail .atlasStar,.rail .atlasPlanet{width:34px;height:34px}
+ .guideStepper span{letter-spacing:0;font-size:10px}
+ .filters{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .filters button:first-child{grid-column:span 1}
+ .filters button:last-child{grid-column:span 3}
+ .pickers .targetPicker>button{padding:10px 7px;font-size:13px}
+ .pickTarget .targetResults{left:0;right:auto}
+ .targetResults{width:min(70vw,270px)}
+ .railActions button:last-child{white-space:nowrap}
+}
+@media(max-width:410px){
+ .guideStepper span{font-size:9px}
+ .guideToolbar{padding-inline:6px}
+ .guideToolbar button{width:32px;height:34px}
+ .railActions button:last-child{font-size:11px}
+}
+.extraData{row-gap:0}
+.orbitStudy{display:grid;grid-template-columns:30% 1fr;align-items:center;gap:6%;margin-top:20px;padding:12px 5% 12px 3%;background:radial-gradient(ellipse at 12% 50%,#202e4580,transparent 58%),#0a0d15;border:1px solid var(--edge);border-radius:18px}
+.orbitStudy>div{min-width:0;padding-block:12px}
+.orbitStudy svg{width:100%;height:auto}
+.orbitStudy h3{margin:8px 0 16px;font-size:clamp(23px,2.1vw,30px);overflow-wrap:anywhere;line-height:1.15}
+.orbitStudy label{font-size:13px;color:#c5cbd6;display:block}
+.orbitStudy output{float:right;color:var(--gold)}
+.orbitStudy .slider{margin:10px 0 12px}
+.orbitStudy p{margin:0}
+@media(max-width:600px){
+ .orbitStudy{grid-template-columns:1fr;padding:12px 16px;gap:0}
+ .orbitStudy svg{width:145px;justify-self:center}
+}

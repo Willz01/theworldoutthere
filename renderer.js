@@ -11,7 +11,7 @@ function noise(x,y){
 function cloud(x,y){let s=0;for(let i=1;i<=64;i*=2)s+= (noise(x*i,y*i)-.5)/i**.69;return s}
 export function draw(c,b,small,src,angle=0,fast=false){
 
- const ctx=c.getContext('2d'),n=b.name,sat=n==='Saturn',j=n==='Jupiter',star=b.ly&&b.ly<1000&&!/Pleiades|Nebula/.test(n)||n==='Sun',deep=b.galaxy||/Nebula|Center|Pleiades/.test(n)
+ const ctx=c.getContext('2d'),n=b.name,sat=n==='Saturn',j=n==='Jupiter',star=b.ly&&!b.exo&&!b.galaxy&&!/Pleiades|Nebula/.test(n)||n==='Sun',deep=b.galaxy||/Nebula|Center|Pleiades/.test(n)
  const w=c.width=small==='detail'?800:small?360:fast?640:!src&&photos[n]?420:1920,h=c.height=w*.65,r=w/(sat?4.8:3.6),rgb=b.color.match(/../g).map(a=>parseInt(a,16))
  if(src&&photos[n]){skyPhoto(ctx,src,w,h);return}
  // Frame the most distinct terrain on the sunlit part of each moon.
@@ -20,6 +20,7 @@ export function draw(c,b,small,src,angle=0,fast=false){
  const pixels=src?.data
  const tilt=sat?.285:j?.06:n==='Uranus'?.72:n==='Mars'?.18:0
  const axial=Math.sqrt(1-tilt*tilt)
+ const seed=b.exo?[...n].reduce((v,ch)=>(v*31+ch.charCodeAt(0))%997,0):0
  const gas=sat||j||n==='Uranus'||n==='Neptune'||n==='Venus'
  let pic=ctx.createImageData(w,h),p=pic.data
  for(let v=0;v<h;v++)for(let u=0;u<w;u++){
@@ -96,6 +97,17 @@ export function draw(c,b,small,src,angle=0,fast=false){
  if(j){let storm=Math.hypot((x+.32)*4,(y-.46)*10);if(storm<1){l*=.76+.15*sin(storm*18);t=-70}}
  }else if(star){let spots=cloud(x*9,y*9),detail=noise(x*205,y*205)
  l=(.64+.57*z**.5)*(.96+.46*spots+.28*(detail-.5));t=32*z+20*spots}
+ else if(b.exo){
+ const f=cloud(x*4+seed,y*5+z)
+ if(b.exo.radius>3){
+  const lat=q+.042*f
+  l*=1+.09*sin(lat*27+seed)+.04*sin(lat*102)+.13*f
+  t=22*sin(lat*17)
+ }else{
+  l*=.95+.58*f+.19*cloud(x*63+z,y*67+seed)
+  t=f*37
+ }
+ }
  else if(n==='Neptune'||n==='Uranus')l*=1+.04*sin(q*30)+.018*sin(q*92)
  else{let f=cloud(x*5+z,y*5);l*=.94+f*.67+.22*cloud(x*49,y*49);if(n==='Mars')t=f*35}
  l+=.036*(Math.random()-.5)

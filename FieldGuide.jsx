@@ -1,10 +1,13 @@
 import React,{useState,useMemo,useRef,useEffect} from 'react'
-import {ArrowUpRight,Bookmark,Copy,Check,BookOpen,ChevronLeft,Ruler,Sparkles,Telescope,X,Clock3,LocateFixed,ChevronRight,ArrowLeftRight,Compass,Orbit} from 'lucide-react'
-import {bodies,AU,LY,observe} from './sky'
+import {Search,ArrowUpRight,Bookmark,Copy,Check,BookOpen,ChevronLeft,Ruler,Sparkles,Telescope,X,Clock3,LocateFixed,ChevronRight,ArrowLeftRight,Compass,Orbit} from 'lucide-react'
+import {connections} from './atlas'
+import {lookup,catalogRows} from './search'
+import {featured,bodies,AU,LY,observe} from './sky'
 import {jovianOffset,compareMeasures,dir,stamp,fmt,duration,earth,find,group,groups,fixed,stories,physics,separation,forecast,crossing,hour,phase} from './guide'
 import {Body} from './art'
 import {photos,jovianMaps,modelSource} from './assets'
-import {fieldData} from './details'
+import {OrbitStudy} from './OrbitStudy'
+import {fieldData,measurements} from './details'
 
 const places={
  Stockholm:[59.33,18.07,'Europe/Stockholm'],Uyo:[5.04,7.93,'Africa/Lagos'],Lagos:[6.52,3.38,'Africa/Lagos'],
@@ -13,8 +16,7 @@ const places={
 }
 const magnitude=(b,A,date)=>phase(b,A,date)?.mag||fixed[b.name]?.[3]
 const numbers=(b,km)=>b.galaxy?fmt(b.ly/1e6)+' Mly':b.ly?fmt(km/LY)+' ly':km>1e6?fmt(km/AU)+' AU':fmt(km)+' km'
-const options=list=>list.map(x=><option key={x.name}>{x.name}</option>)
-export const slug=n=>n.toLowerCase().replaceAll('’','').replaceAll(' ','-')
+export const slug=n=>encodeURIComponent(n.toLowerCase().replaceAll('’','').replaceAll(' ','-'))
 export function linked(){return bodies.find(b=>slug(b.name)===window.location.hash.slice(1))?.name||'Saturn'}
 export function CopyLink({b}){
  const [saved,set]=useState(false)
@@ -29,22 +31,26 @@ function Pairs({rows}){
  return <dl className="pairs">{Object.entries(rows).filter(([,v])=>v!==undefined&&v!==null&&v!==false&&v!=='').map(([key,v])=><div key={key}><dt>{key}</dt><dd>{v}</dd></div>)}</dl>
 }
 function Credit({b}){
+ if(b.exo)return <details className="sources"><summary>NASA Exoplanet Archive &amp; estimates</summary>
+  <p>Planetary Systems Composite Parameters, NASA Exoplanet Archive at Caltech/IPAC. The archive combines publications and some calculated values. Radius and mass may be inferred from each other. Equilibrium temperature is a model estimate, distinct from a measured surface temperature.</p>
+  <p>The host system supplies the distance and coordinates. Colors and surface features are illustrative. The reported orbit can include assumed parameters.</p>
+  <a href={'https://exoplanetarchive.ipac.caltech.edu/overview/'+encodeURIComponent(b.name)} target="_blank" rel="noreferrer">NASA · {b.name} ↗</a></details>
  if(b.galaxy)return <details className="sources"><summary>Image credits &amp; catalog data</summary>
- <p>{b.credit}. Cropped and vignetted for the telescope.</p>
+ <Reference b={b}/><p>{b.credit}. Cropped and vignetted for the telescope.</p>
  <a href={'https://esahubble.org/images/'+b.image+'/'} target="_blank" rel="noreferrer">ESA/Hubble image ↗</a>
  <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0 ↗</a>
  <p>Distances and visual magnitudes use NASA’s Messier catalog and may vary by measurement method. Angular extents are approximate. These images may show only part of the galaxy.</p>
  <a href={b.source} target="_blank" rel="noreferrer">NASA · Messier {b.m} ↗</a>
  <a href={'https://simbad.cds.unistra.fr/simbad/sim-id?Ident=M'+b.m} target="_blank" rel="noreferrer">SIMBAD ↗</a></details>
  const id=photos[b.name]
- const source=b.ly?'https://simbad.cds.unistra.fr/simbad/sim-id?Ident='+encodeURIComponent(b.name==='Galactic Center'?'Sgr A*':b.name==='Helix Nebula'?'NGC 7293':b.name):b.type==='Moon of Jupiter'?'https://science.nasa.gov/jupiter/jupiter-moons/'+slug(b.name)+'/':'https://science.nasa.gov/'+slug(b.name)+'/facts/'
+ const source=b.ly?'https://simbad.cds.unistra.fr/simbad/sim-id?Ident='+encodeURIComponent(b.stellar?.hip?'HIP '+b.stellar.hip:b.name==='Galactic Center'?'Sgr A*':b.name==='Helix Nebula'?'NGC 7293':b.name):b.type==='Moon of Jupiter'?'https://science.nasa.gov/jupiter/jupiter-moons/'+slug(b.name)+'/':'https://science.nasa.gov/'+slug(b.name)+'/facts/'
  return <details className="sources"><summary>Sources & accuracy</summary>
- <p>Rounded values. Stellar distances and physical sizes are estimates. Temperatures refer to the surface, photosphere or upper atmosphere. Giant planets have no solid surface. The close-up uses illustrative light, orientation and scale.</p>
+ <Reference b={b}/><p>Rounded values. Stellar distances and physical sizes are estimates. Temperatures refer to the surface, photosphere or upper atmosphere. Giant planets have no solid surface. The close-up uses illustrative light, orientation and scale.</p>
  <a href={source} target="_blank" rel="noreferrer">{b.ly?'SIMBAD catalog':'NASA Science'} ↗</a>
  {!b.ly&&<a href={group(b)==='Moons'?'https://ssd.jpl.nasa.gov/sats/phys_par/':'https://ssd.jpl.nasa.gov/planets/phys_par.html'} target="_blank" rel="noreferrer">JPL physical data ↗</a>}
  <a href="https://github.com/cosinekitty/astronomy" target="_blank" rel="noreferrer">Astronomy Engine ↗</a>
  {jovianMaps[b.name]?<p>Surface map from the <a href={modelSource(b.name)} target="_blank" rel="noreferrer">NASA VTAD {b.name} 3D model ↗</a>. The telescope renders the globe with simulated sunlight.</p>:
- <p>Maps adapted from <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noreferrer">Solar System Scope</a> under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. Other stars are artist’s impressions.</p>}
+ <p>Solar System maps adapted from <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noreferrer">Solar System Scope</a> under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. Other stars are artist’s impressions.</p>}
  {id&&<p><a href={'https://images.nasa.gov/details/PIA'+id} target="_blank" rel="noreferrer">NASA · PIA{id} ↗</a> {b.name==='Crab Nebula'?'NASA, ESA, G. Dubner and collaborators, VLA, Chandra, Spitzer, XMM-Newton and Hubble.':'NASA/JPL, Caltech and DLR.'}</p>}
  </details>
 }
@@ -66,7 +72,7 @@ function LunarCycle({A,date}){
 function MoonTracker({date,A,loc,select,b}){
  const [step,move]=useState(0)
  const at=new Date(+date+step*hour/2),center=observe(find('Jupiter'),at,loc,A)
- const moons=bodies.filter(o=>o.type==='Moon of Jupiter').map(o=>({...o,...jovianOffset(center,observe(o,at,loc,A))}))
+ const moons=featured.filter(o=>o.type==='Moon of Jupiter').map(o=>({...o,...jovianOffset(center,observe(o,at,loc,A))}))
  return <div className="moonPanel">
  <h3>Jupiter’s four largest moons</h3>
  <div className="row meta"><strong>{stamp(at)} · local</strong><button className="pill" onClick={()=>move(0)}>Now</button></div>
@@ -123,7 +129,7 @@ function Observing({b,date,A,loc,show,select,skyPlace,...picker}){
     <h3>{n==='Sun'?'Solar observing':n==='Galactic Center'?'Looking toward the center':'How to spot '+(n==='Moon'?'the ':'')+n}</h3>
     <p className={n==='Sun'?'warning':''}>{stories[n][2]}</p>
     <div className="viewTime"><Clock3/>{stamp(at,zone)} · {here?'device time':city}</div>
-    <Pairs rows={{'Right ascension':(ra/15).toFixed(3)+' h',Declination:dec.toFixed(2)+'°','Visual magnitude':magnitude(b,A,at),'Illuminated disk':light?.fraction,'Lunar phase':light?.moon,'Altitude':alt.toFixed(1)+'°','Azimuth':az.toFixed(1)+'° '+dir(az)}}/>
+    <Pairs rows={{'Right ascension':(ra/15).toFixed(3)+' h',Declination:dec.toFixed(2)+'°',[b.exo?'Host magnitude':'Visual magnitude']:magnitude(b,A,at),'Illuminated disk':light?.fraction,'Lunar phase':light?.moon,'Altitude':alt.toFixed(1)+'°','Azimuth':az.toFixed(1)+'° '+dir(az)}}/>
     <button className="pill" onClick={()=>show('Sky map',offset)}><Compass/>Find in the sky</button>
    </div>
    <div className="guideForecast">
@@ -188,12 +194,12 @@ export function Profile(props){
   <div className="guideHero" key={n}>
    <div className={b.galaxy||group(b)==='Deep sky'?'guideArt deep':'guideArt'} aria-hidden="true"><i/><Body b={b} small detail/></div>
    <div className="guideIntro">
-    <small>{b.type} <span>·</span> {b.galaxy?'M'+b.m:b.ly?s[1]:'Solar System'}</small>
+    <small>{b.type} <span>·</span> {b.exo?b.exo.host:b.galaxy?'M'+b.m:b.ly?s[1]:'Solar System'}</small>
     <h2 aria-live="polite" className={n.length>9?'long':''}>{n}</h2>
     <p>{b.info}</p>
    </div>
    <div className="guideMetrics">
-    <div><small><Orbit/>{loc?'Distance from you':'Distance from Earth'}</small><strong>{range}</strong></div>
+    <div><small><Orbit/>{b.exo?'System distance':loc?'Distance from you':'Distance from Earth'}</small><strong>{range}</strong></div>
     <div><small><Clock3/>Light travel time</small><strong>{light}</strong></div>
    </div>
   </div>
@@ -209,6 +215,7 @@ export function Profile(props){
     </div>
     <div className="guideFacts"><small>At a glance</small><Pairs rows={overview}/></div>
    </div>}
+   {tab==='Overview'&&<Related b={b} select={props.select}/>}
    {tab==='Numbers'&&<>
     <div className="guideColumns">
      <div><h3>Distance &amp; appearance</h3><Pairs rows={distance}/></div>
@@ -216,6 +223,9 @@ export function Profile(props){
       <Pairs rows={b.size?properties:{...overview,...properties}}/>
      </div>
     </div>
+    {b.orbit?.ecc!=null&&<OrbitStudy b={b}/>}
+    <div className="guideColumns extraData">{measurements(b).map(([title,data])=><div key={title}><h3>{title}</h3><Pairs rows={data}/></div>)}</div>
+    {b.exo&&<p className="fine">The archive combines measured and modeled values. Equilibrium temperature estimates energy balance. The surface temperature may differ.</p>}
     <button className="gold" onClick={()=>show('Compare')}>Compare with another object <ArrowLeftRight/></button>
    </>}
    {tab==='Observing'&&<Observing {...props}/>}
@@ -230,7 +240,7 @@ export function Profile(props){
 export function Compare({b,date,A,select}){
  const [scale,scaleMode]=useState(false)
  const [left,L]=useState(b.name),[right,R]=useState('Earth'),[speed,V]=useState(17)
- const items=[earth,...bodies],a=find(left),c=find(right),both=!!a.size&&!!c.size
+ const a=find(left),c=find(right),both=!!a.size&&!!c.size
  const span=separation(a,c,date,A)
  const farther=Math.max(a.size,c.size)
  const real=scale&&both
@@ -238,34 +248,78 @@ export function Compare({b,date,A,select}){
  const [big,little]=a.size>c.size?[a,c]:[c,a]
  const measures=compareMeasures.filter(([,fn])=>fn(a)||fn(c))
  return <>
- <div className="pickers"><select aria-label="First object" value={left} onChange={e=>L(e.target.value)}>{options(items.filter(o=>o!==c))}</select><button aria-label="Swap objects" onClick={()=>{L(right);R(left)}}><ArrowLeftRight/></button><select aria-label="Second object" value={right} onChange={e=>R(e.target.value)}>{options(items.filter(o=>o!==a))}</select></div>
+ <div className="pickers"><TargetPicker label="First object" value={left} exclude={right} includeEarth change={L}/><button aria-label="Swap objects" onClick={()=>{L(right);R(left)}}><ArrowLeftRight/></button><TargetPicker label="Second object" value={right} exclude={left} includeEarth change={R}/></div>
  {both&&<div className="tabs sizeTabs"><button aria-pressed={!real} onClick={()=>scaleMode(false)}>Close-ups</button><button aria-pressed={real} onClick={()=>scaleMode(true)}>True scale</button></div>}
  <div className={'scales '+(real?'actual':'closeups')}>{[a,c].map(o=><div key={o.name}>
  <div className="diameter"><div style={{width:real?(100*o.size/farther)+'%':'100%'}} className={o.name==='Saturn'?'rings':''}><Body b={o} small detail/></div></div>
  <div className="sizeLabel"><b>{o.name}</b><span>{o.size?o.size.toLocaleString('en-US')+' km':o.extent||o.type}</span></div>
  </div>)}</div>
+ {(a.exo||c.exo)&&<p className="fine">Exoplanet sizes may be estimated. Separation uses host system positions. Orbits within a system are unresolved.</p>}
  <p className="caption">{both?<>The diameter of {big.name} is {ratio} times that of {little.name}. <br/>{real?'Disks shown to scale. Rings do not count toward diameter.':'Close-ups are scaled independently.'}</>:'Close-ups are scaled independently. A disk diameter is unavailable for this pair.'}</p>
- <div className="readout"><small>Separation now</small><strong>{span>LY/10?fmt(span/LY)+' light-years':fmt(span)+' km'}</strong>
+ {(a.exo&&(a.exo.host===c.exo?.host||a.exo.primary===c.name)||c.exo?.primary===a.name)?<div className="readout"><small>Same system</small><p>Individual positions within the system are unavailable.</p></div>:<div className="readout"><small>Separation now</small><strong>{span>LY/10?fmt(span/LY)+' light-years':fmt(span)+' km'}</strong>
  <p>Light would take {duration(span/299792.458)} to cross this gap.</p>
  <label>Travel speed<select value={speed} onChange={e=>V(Number(e.target.value))}><option value={.25}>Airliner · 900 km/h</option><option value={17}>Space probe · 17 km/s</option><option value={29979.2458}>10% of light speed</option><option value={149896.229}>50% of light speed</option></select></label>
- <h3>{duration(span/speed)}</h3><div className="fine">Straight-line estimate at constant speed in Earth’s frame. No acceleration or orbital motion. {(!A&&[a,c].some(o=>o.type==='Moon of Jupiter'))?'Offline moon estimates use Jupiter’s center.':''}</div></div>
+ <h3>{duration(span/speed)}</h3><div className="fine">Straight-line estimate at constant speed in Earth’s frame. No acceleration or orbital motion. {(!A&&[a,c].some(o=>o.type==='Moon of Jupiter'))?'Offline moon estimates use Jupiter’s center.':''}</div></div>}
  {measures.map(([title,fn])=><div className="compareLine" key={title}><span>{fn(a)||'—'}</span><b>{title}</b><span>{fn(c)||'—'}</span></div>)}
  <div className="row">{[a,c].filter(o=>o!==earth).map(o=><button key={o.name} onClick={()=>select(o.name)}>Explore {o.name}<ArrowUpRight/></button>)}</div>
  </>
 }
 
+function Reference({b}){
+ if(b.stellar)return <p>Photometry and motion from David Nash’s <a href="https://github.com/astronexus/HYG-Database/tree/main/hyg" target="_blank" rel="noreferrer">HYG v4.1</a>. Positions use J2000 without proper motion correction. Absolute magnitudes use a standard distance of 10 parsecs. The visual luminosity estimate uses the Sun’s absolute magnitude of 4.85. Adapted under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>.</p>
+ if(b.ngcData)return <p>Angular sizes and additional measurements from <a href="https://github.com/mattiaverga/OpenNGC" target="_blank" rel="noreferrer">OpenNGC · Mattia Verga</a>, adapted under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">CC BY-SA 4.0</a>. Survey boundaries differ. The projected span uses the OpenNGC major axis and catalog distance.</p>
+ if(b.orbit)return <p><a href={b.orbit.frame?'https://ssd.jpl.nasa.gov/sats/elem/':'https://ssd.jpl.nasa.gov/planets/approx_pos.html'} target="_blank" rel="noreferrer">JPL orbital elements ↗</a> Distances at the ends of the orbit use a fixed reference ellipse. Inclination is relative to the indicated plane.</p>
+ if(b.name==='Galactic Center')return <a href="https://science.nasa.gov/svs/the-milky-way-galaxys-circumnuclear-ring/" target="_blank" rel="noreferrer">NASA · Circumnuclear ring ↗</a>
+ return null
+}
+
+function Related({b,select}){
+ const targets=connections(b)
+ if(!targets.length)return null
+ return <div className="related"><small>{b.exo?'Same system':b.stellar?'Orbiting planets':'Explore this system'}</small>
+ <div>{targets.map(name=><button key={name} onClick={()=>select(name)}><i style={{'--tint':'#'+find(name).color}}/>{name}<ArrowUpRight/></button>)}</div></div>
+}
+
+function TargetPicker({label,value,exclude,change,includeEarth=false}){
+ const [open,setOpen]=useState(false),[q,setQ]=useState('')
+ const root=useRef(null)
+ useEffect(()=>{
+  if(!open)return
+  const outside=e=>{if(!root.current?.contains(e.target))setOpen(false)}
+  document.addEventListener('pointerdown',outside)
+  return ()=>document.removeEventListener('pointerdown',outside)
+ },[open])
+ const matches=open?lookup(q).filter(o=>o.name!==exclude).slice(0,30):[]
+ if(includeEarth&&exclude!=='Earth'&&'earth'.includes(q.toLowerCase()))matches.unshift(earth)
+ function commit(o){change(o.name);setOpen(false);setQ('');root.current.querySelector('button').focus()}
+ return <div className="targetPicker" ref={root} onBlur={e=>{if(e.relatedTarget&&!e.currentTarget.contains(e.relatedTarget))setOpen(false)}}
+   onKeyDown={e=>{if(e.key==='Escape'&&open){e.preventDefault();setOpen(false);root.current.querySelector('button').focus()}}}>
+  <button type="button" aria-label={label+' · '+value} aria-expanded={open} onClick={()=>{setOpen(!open);setQ('')}}><span>{value}</span><Search size={15}/></button>
+  {open&&<div className="targetResults">
+   <input type="search" autoFocus aria-label={'Search '+label.toLowerCase()} placeholder="Find an object" value={q} onChange={e=>setQ(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&matches.length)commit(matches[0])}}/>
+   <div>{matches.map(o=><button key={o.name} onMouseDown={e=>e.preventDefault()} onClick={()=>commit(o)}>{o.name}</button>)}{!matches.length&&<p>No results</p>}</div>
+  </div>}
+ </div>
+}
+
 export function Catalog({date,loc,A,saved,status,panel,select}){
  const [q,setQ]=useState(''),[filter,setFilter]=useState(panel==='Galaxies'?'Galaxies':'All'),[sort,sortBy]=useState('Featured')
- const list=bodies.filter(o=>(panel!=='Saved'||saved.includes(o.name))&&(filter==='All'||group(o)===filter)&&[o.name,o.type,group(o),o.galaxy?'Messier '+o.m:'',...(fixed[o.name]||[])].join(' ').toLowerCase().replace(/[’' ]/g,'').includes(q.toLowerCase().replace(/[’' ]/g,''))).map(o=>({...o,...observe(o,date,loc,A)}))
- if(sort==='Nearest')list.sort((a,b)=>a.km-b.km)
- if(sort==='A–Z')list.sort((a,b)=>a.name.localeCompare(b.name))
+ const [limit,more]=useState(28)
+ const pool=useMemo(()=>panel==='Saved'?saved.map(find).filter(Boolean):bodies,[panel,saved])
+ const list=useMemo(()=>catalogRows(q,filter,pool,sort,date,loc,A),[q,filter,pool,sort,date,loc,A])
  return <>
  {panel==='Saved'&&<p>{status}</p>}
- <input type="search" autoFocus aria-label="Search catalog" placeholder={panel==='Galaxies'?'Find a galaxy by name, Messier or NGC number':'Try Mars, Orion, M45 or red giant'} value={q} onChange={e=>setQ(e.target.value)}/>
- {panel!=='Galaxies'&&<div className="filters">{groups.map(g=><button key={g} aria-pressed={filter===g} onClick={()=>setFilter(g)}>{g}</button>)}</div>}
- <div className="row meta"><span>{list.length} {list.length===1?'object':'objects'}</span><select aria-label="Sort objects" value={sort} onChange={e=>sortBy(e.target.value)}><option>Featured</option><option>Nearest</option><option>A–Z</option></select></div>
+ <input type="search" autoFocus aria-label="Search catalog" placeholder={panel==='Galaxies'?'Find a galaxy by name, Messier or NGC number':'Try Proxima b, TRAPPIST-1, Orion or HIP 32349'} value={q} onChange={e=>{setQ(e.target.value);more(28)}}/>
+ {panel!=='Galaxies'&&<div className="filters">{groups.map(g=><button key={g} aria-pressed={filter===g} onClick={()=>{setFilter(g);more(28)}}>{g}</button>)}</div>}
+ <div className="row meta"><span aria-live="polite">{list.length.toLocaleString('en-US')} {list.length===1?'object':'objects'}</span><select aria-label="Sort objects" value={sort} onChange={e=>{sortBy(e.target.value);more(28)}}><option>Featured</option><option>Nearest</option><option>A–Z</option></select></div>
  {panel==='Galaxies'&&<p className="fine">Mly means million light-years. Select a galaxy to explore its image and field guide.</p>}
- {list.map(o=><button key={o.name} className="line result" onClick={()=>select(o.name)}><Body small b={find(o.name)}/><div>{o.name}<div className="fine">{o.galaxy?'M'+o.m+' · ':''}{o.type}</div></div><span>{numbers(o,o.km)}</span></button>)}
+ {filter==='Exoplanets'&&<p className="fine">NASA Exoplanet Archive · Distances refer to host systems. Search by planet, star, discovery method or year.</p>}
+ {filter==='Stars'&&<p className="fine">Search by name, constellation, HIP or HD number. Distances are catalog estimates.</p>}
+ {list.slice(0,limit).map(o=><button key={o.name} className="line result" onClick={()=>select(o.name)}>
+ {o.extended?<i className="resultArt" style={{'--tint':'#'+o.color}}><i className={o.exo?'atlasPlanet':'atlasStar'}/></i>:<Body small b={o}/>}
+ <div>{o.name}<div className="fine">{o.exo?'Exoplanet · '+o.exo.method+' · '+o.exo.year:o.stellar?o.stellar.con+' · mag '+o.stellar.mag:(o.galaxy?'M'+o.m+' · ':'')+o.type}</div></div>
+ <span>{numbers(o,o.ly?o.ly*LY:observe(o,date,loc,A).km)}</span></button>)}
+ {list.length>limit&&<button className="pill loadMore" onClick={()=>more(limit+40)}>Show more · {limit} of {list.length.toLocaleString('en-US')}</button>}
  {!list.length&&<p>{panel==='Saved'&&!saved.length?'Use the bookmark beside View details to save an object.':'No matches. Try a different category or name.'}</p>}
  </>
 }
@@ -366,7 +420,9 @@ export function SkyMap({b,date,A,loc,select,requestLocation,finding,msg,skyPlace
  const [offset,change]=useState(initialOffset),[lines,toggleLines]=useState(true),[count,setCount]=useState(null)
  const parent=b.type==='Moon of Jupiter'?'Jupiter':b.name
  const [target,focus]=useState(parent)
- const named=bodies.filter(o=>o.type!=='Moon of Jupiter'),object=find(target)
+ const object=find(target)
+ const named=featured.filter(o=>o.type!=='Moon of Jupiter')
+ if(object.extended)named.push(object)
  const {here,city,pos,zone}=useSkyPlace(loc,skyPlace)
  const at=useMemo(()=>new Date(+date+offset*hour/4),[date,offset])
  const rows=useMemo(()=>forecast(object,date,pos,A),[object,date,pos,A])
@@ -396,18 +452,18 @@ export function SkyMap({b,date,A,loc,select,requestLocation,finding,msg,skyPlace
  {markers}</svg>
  </div>
  <div className="row fine"><span>{count?count.toLocaleString()+' catalog stars above horizon':'Catalog targets above horizon'}</span><button aria-pressed={lines} onClick={()=>toggleLines(!lines)}>{lines?'Hide':'Show'} lines</button></div>
- <p className="fine">Look up with north at the top and east to the left. The rim is the horizon. Jupiter represents its moons.</p>
+ <p className="fine">Look up with north at the top and east to the left. The rim is the horizon. Labels show featured targets and your selection. Jupiter represents its moons.</p>
  </div>
  <div>
  <div className="row meta"><strong>{stamp(at,zone)} · {here?'local':city}</strong><button className="pill" onClick={()=>change(0)}>Now</button></div>
  <input className="slider" type="range" min="0" max="96" value={offset} aria-label="Hours ahead in 15 minute steps" aria-valuetext={stamp(at,zone)} onChange={e=>change(+e.target.value)}/>
- <div className="row pickTarget"><select aria-label="Track object" value={target} onChange={e=>focus(e.target.value)}>{options(named)}</select><button title="Open object" onClick={()=>select(target)}>Explore <ArrowUpRight/></button></div>
- <p className="skyStatus">{chosen.alt>=0?'Above':'Below'} horizon · {Math.abs(chosen.alt).toFixed(1)}° · {dir(chosen.az)} {chosen.az.toFixed(0)}°</p>
+ <div className="row pickTarget"><TargetPicker label="Track object" value={target} change={name=>focus(find(name).type==='Moon of Jupiter'?'Jupiter':name)}/><button title="Open object" onClick={()=>select(target)}>Explore <ArrowUpRight/></button></div>
+ <p className="skyStatus">{object.exo?object.exo.host+' · host system · ':''}{chosen.alt>=0?'Above':'Below'} horizon · {Math.abs(chosen.alt).toFixed(1)}° · {dir(chosen.az)} {chosen.az.toFixed(0)}°</p>
  {target==='Sun'&&<p className="warning">{stories.Sun[2]}</p>}
  <Altitude rows={rows} value={offset} change={change} zone={zone}/>
  </div>
  </div>
- <details className="sources"><summary>Above the horizon · {above.length} targets</summary>
+ <details className="sources"><summary>Above the horizon · {above.length} plotted targets</summary>
  {above.map(o=><button className="line" key={o.name} onClick={()=>{focus(o.name);document.querySelector('dialog').scrollTop=0}}>{o.name}<span>{o.alt.toFixed(1)}° high · {dir(o.az)}</span></button>)}</details>
  <div className="fine">Times are approximate, in {here?'your device time zone':zone.replaceAll('_',' ')}. Sampled every 15 minutes. Dark windows require the Sun below −12°. Terrain, refraction, weather, glare and light pollution can change visibility. Background stars use J2000 positions from XHIP via <a href="https://github.com/ofrohn/d3-celestial" target="_blank" rel="noreferrer">D3-Celestial</a>.</div>
  </>

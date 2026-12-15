@@ -1,8 +1,9 @@
-import {bodies,observe,LY} from './sky.js'
+import {reference,narrative} from './atlas.js'
+import {bodies,observe,LY,byName} from './sky.js'
 export const earth={name:'Earth',type:'Rocky planet',color:'69a2ed',size:12742,period:'365.26 days',temp:'15'}
-export const find=name=>name==='Earth'?earth:bodies.find(b=>b.name===name)
-export const groups=['All','Planets','Moons','Stars','Deep sky','Galaxies']
-export const group=b=>b.galaxy?'Galaxies':b.ly?(/Nebula|Center|Pleiades/.test(b.name)?'Deep sky':'Stars'):b.name==='Sun'?'Stars':b.type.includes('Moon')||b.name==='Moon'?'Moons':'Planets'
+export const find=name=>name==='Earth'?earth:byName.get(name)
+export const groups=['All','Planets','Moons','Stars','Deep sky','Galaxies','Exoplanets']
+export const group=b=>b.exo?'Exoplanets':b.galaxy?'Galaxies':b.ly?(/Nebula|Center|Pleiades/.test(b.name)?'Deep sky':'Stars'):b.name==='Sun'?'Stars':b.type.includes('Moon')||b.name==='Moon'?'Moons':'Planets'
 export const fmt=n=>n.toLocaleString('en-US',{maximumSignificantDigits:4})
 export const stamp=(date,zone)=>date.toLocaleString('en-GB',{weekday:'short',hour:'2-digit',minute:'2-digit',timeZone:zone})
 export const dir=az=>['N','NE','E','SE','S','SW','W','NW'][Math.round(az/45)%8]
@@ -121,12 +122,23 @@ export function jovianOffset(center,moon){
  return {x,y,arcmin:Math.acos(Math.min(1,Math.max(-1,z)))*60/r}
 }
 export const compareMeasures=[
- ['Diameter',o=>o.size&&o.size.toLocaleString('en-US')+' km'],['Temperature',o=>o.temp&&o.temp+' °C'],
+ ['Diameter',o=>o.size&&(o.exo?.estimated?'≈ ':'')+o.size.toLocaleString('en-US')+' km'],['Temperature',o=>o.temp&&o.temp+' °C'],
  ['Rotation',o=>physics[o.name]?.[3]],['Orbit',o=>o.period],
  ...[['Gravity',1,' m/s²'],['Mass',0,' Earths'],['Density',2,' g/cm³']].map(([label,i,unit])=>
    [label,o=>physics[o.name]&&fmt(physics[o.name][i])+unit])
 ]
 
+for(const b of bodies){
+ if(b.extended){
+  fixed[b.name]=reference(b)
+  Object.defineProperty(stories,b.name,{get:()=>narrative(b)})
+ }
+ if(b.orbit?.gravity){
+  const {gravity,density,escape}=b.orbit
+  const p=physics[b.name]
+  p[1]=gravity;p[2]=density;p[4]=escape
+ }
+}
 for(const g of bodies.filter(b=>b.galaxy)){
  fixed[g.name]=['M'+g.m+' · NGC '+g.ngc,g.constellation,g.shape,g.mag]
  stories[g.name]=g.story

@@ -140,6 +140,14 @@ export function DiscoverPanel({panel,show,status}){
   <External href="https://simbad.cds.unistra.fr/">SIMBAD astronomical database</External>
   <External href="https://github.com/ofrohn/d3-celestial">D3-Celestial · XHIP stars and constellations</External>
   <h3>Images and illustrations</h3>
+  <h3>Catalog data</h3>
+  <p>December 2026 snapshot. Only systems with reported distances enter the calculator. Extrasolar worlds and stellar surfaces are illustrations. Planet data include modeled properties.</p>
+  <External href="https://exoplanetarchive.ipac.caltech.edu/">NASA Exoplanet Archive · Caltech/IPAC</External>
+  <p>Adapted stellar and deep-sky data are licensed under CC BY-SA 4.0. HYG includes named stars, bright Hipparcos stars and nearby stars with distance estimates.</p>
+  <External href="https://github.com/astronexus/HYG-Database">HYG 4.1 · David Nash</External>
+  <External href="https://github.com/mattiaverga/OpenNGC">OpenNGC · Mattia Verga</External>
+  <External href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</External>
+  <h3>Images</h3>
   <p>Planetary maps by Solar System Scope are projected onto globes with illustrative lighting. The four Galilean moons use surface maps from NASA VTAD’s 3D models. Stellar portraits and the telescope backdrop are illustrations. The Moon calendar models illumination with a fixed northern orientation.</p>
   <External href="https://www.solarsystemscope.com/textures/">Solar System Scope</External>
   <External href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0</External>

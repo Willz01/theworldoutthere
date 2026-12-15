@@ -46,9 +46,10 @@ export const tours=[
  }
 ]
 const all=bodies.map(o=>o.name)
+const indices=new Map(all.map((name,i)=>[name,i]))
 export function route(name,tour=null){
  const names=tour?tour.stops.map(([n])=>n):all
- const index=names.indexOf(name)
+ const index=tour?names.indexOf(name):indices.get(name)??-1
  if(index<0)throw new Error('Unknown tour stop: '+name)
  const at=step=>names[((index+step)%names.length+names.length)%names.length]
  return {names,index,at,tip:tour?.stops[index][1],last:!!tour&&index===names.length-1}
