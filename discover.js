@@ -1,7 +1,7 @@
 import {observe} from './sky.js'
-import {find,duration} from './guide.js'
+import {find,duration,phaseNames,phaseIndex} from './guide.js'
 
-export const phaseNames=['New moon','Waxing crescent','First quarter','Waxing gibbous','Full moon','Waning gibbous','Last quarter','Waning crescent']
+export {phaseNames} from './guide.js'
 export const phaseTips=[
  'A dark lunar disk leaves more contrast for faint targets. Try the Orion Nebula when it is above your horizon.',
  'Look for a faint glow on the unlit side. That is sunlight reflected from Earth back onto the Moon.',
@@ -21,7 +21,7 @@ export function phaseAt(date,A){
  const moon=observe(find('Moon'),date,null,A)
  const angle=A?A.MoonPhase(date):(longitude(moon)-longitude(observe(find('Sun'),date,null,null))+360)%360
  const fraction=A?A.Illumination('Moon',date).phase_fraction:(1-Math.cos(angle*rad))/2
- const i=Math.round(angle/45)%8
+ const i=phaseIndex(angle)
  return {date,name:phaseNames[i],tip:phaseTips[i],fraction,waxing:angle<180,km:moon.km}
 }
 export function weekFrom(date,offset,A){

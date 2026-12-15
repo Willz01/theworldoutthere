@@ -38,10 +38,17 @@ export function crossing(rows,up){
  const a=rows[i-1],b=rows[i]
  return new Date(+a.at+(b.at-a.at)*a.alt/(a.alt-b.alt))
 }
+export const phaseNames=['New moon','Waxing crescent','First quarter','Waxing gibbous','Full moon','Waning gibbous','Last quarter','Waning crescent']
+// Reserve quarter labels for close to half-lit. At other times describe the visible shape.
+export function phaseIndex(angle){
+ const quadrant=Math.floor(angle/90)
+ const fromQuarter=angle%90
+ return (2*quadrant+(fromQuarter<3?0:fromQuarter>87?2:1))%8
+}
 export function phase(b,A,date){
  if(!A||b.ly||b.type==='Moon of Jupiter'||b.name==='Sun')return null
  const v=A.Illumination(b.name,date)
- const moon=b.name==='Moon'?['New moon','Waxing crescent','First quarter','Waxing gibbous','Full moon','Waning gibbous','Last quarter','Waning crescent'][Math.round(A.MoonPhase(date)/45)%8]:null
+ const moon=b.name==='Moon'?phaseNames[phaseIndex(A.MoonPhase(date))]:null
  return {fraction:(100*v.phase_fraction).toFixed(1)+'%',mag:v.mag.toFixed(2),moon}
 }
 // Values rounded from JPL planetary and satellite physical parameters.

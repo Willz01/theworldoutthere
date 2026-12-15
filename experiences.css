@@ -1,0 +1,114 @@
+.experiences{margin:0 5% 34px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.experiences>button{position:relative;text-align:left;justify-content:flex-start;gap:4%;padding:24px 4%;border:1px solid var(--edge);background:radial-gradient(ellipse at 10% 100%,#1e2d4359,transparent 65%),#0a0d14bf;border-radius:22px;overflow:hidden}
+.experiences>button:hover{border-color:#f5ce936e;background-color:#131928}
+.experiences>button>svg{position:absolute;top:17px;right:17px;color:var(--gold)}
+.experiences h3{margin:8px 0;font-size:clamp(21px,2.1vw,36px);color:white}
+.experiences span{font-size:14px;color:#bcc3cf}
+.experiences small{font-size:10px;gap:7px}
+.experiences small svg{width:15px;height:15px}
+.toolImage{width:29%;flex:none;display:grid;place-items:center;filter:drop-shadow(0 0 16px #f4d7a11a);transition:transform .4s}
+.toolImage canvas,.toolImage svg{grid-area:1/1;width:90%;height:auto}
+.toolImage svg{stroke:#f2d5a5;stroke-width:.8;fill:none;filter:drop-shadow(0 0 4px #fbd19d66)}
+.toolImage.solar-system canvas{width:110%;transform:rotate(-30deg)}
+.experiences button:hover .toolImage{transform:scale(1.09)}
+.experiences .tonight canvas{border-radius:100%;border:1px solid #fff2}
+.birthForm,.birthResult,.nightList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.birthForm label{display:grid;gap:9px;color:#ddd;font-size:14px}
+.birthForm select,.birthForm input,.systemBar input{width:100%;min-width:0;border-radius:12px;padding:10px 12px;min-height:44px;font-size:16px}
+.birthIntro{text-align:center;padding:34px 0 6px;margin-top:22px;border-radius:22px;border:1px solid var(--edge);background:radial-gradient(ellipse at 50% 20%,#2836518f,transparent 64%),#050810}
+.birthIntro h3,.birthIntro p{max-width:455px;margin:18px auto;padding:0 15px}
+.birthIntro h3{font-size:clamp(28px,4vw,40px)}
+.birthOrbit{margin:0 auto 28px;width:92px;height:92px;display:grid;place-items:center;border:1px dashed #e6ca955c;outline:1px solid #e6ca9538;outline-offset:10px;border-radius:50%}
+.birthOrbit svg{color:var(--gold);width:42px;height:42px;filter:drop-shadow(0 0 16px #ffc067)}
+.birthIntro .pill,.cardActions .pill{margin:auto;max-width:none;white-space:nowrap}
+.birthResult{margin-top:24px;gap:28px}
+.birthResult>div>canvas{display:block;width:100%;border-radius:16px}
+.cardActions{display:flex;justify-content:center;gap:8px;margin:14px 0}
+.cardActions a.pill{display:inline-flex;align-items:center;text-decoration:none;gap:8px}
+.birthMoon,.nightHero{display:flex;align-items:center;gap:20px}
+.birthMoon canvas,.nightHero canvas{width:clamp(60px,10vw,94px);filter:drop-shadow(0 0 12px #fff2)}
+.birthMoon h3,.nightHero h3,.systemFacts h3{margin:7px 0}
+.birthMoon span,.nightHero span,.systemFacts span,.nightTarget span,.nightEvents span{color:#c3cada;font-size:14px}
+.inlineStar{display:inline-flex;padding:0;color:var(--gold);font-size:inherit;gap:4px}
+.inlineStar svg,.nightTarget span svg{width:14px;height:14px;color:var(--gold)}
+.ageGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:15px}
+.ageGrid>div{display:flex;justify-content:space-between;align-items:center;border-radius:11px;padding:13px 10px;background:#ffffff09;gap:4px;flex-wrap:wrap;font-size:14px}
+.ageGrid b,.nightTarget b,.nightEvents time{color:#ffdcac;font-variant-numeric:tabular-nums}
+.nightHero{margin:18px 0;padding:16px 5%;border-radius:18px;background:radial-gradient(ellipse at 8% 50%,#26334f77,transparent 65%),#060912;border:1px solid var(--edge)}
+.nightTabs{display:flex;gap:6px;border-bottom:1px solid var(--edge)}
+.nightTabs button{border-bottom:2px solid transparent;color:#bcc2cc}
+.nightTabs [aria-pressed=true]{border-bottom-color:var(--gold);color:var(--gold)}
+.nightList{gap:0 30px}
+.nightTarget,.nightEvents>div{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--edge);gap:10px;padding:12px 0}
+.nightTarget>button:first-child{padding:0;gap:2px;justify-content:flex-start}
+.nightTarget>button span{display:flex;align-items:center;gap:3px;color:inherit;font-size:16px}
+.nightTarget>button canvas{width:73px;transform:rotate(-18deg);margin-left:-9px}
+.nightTarget>div{display:grid;gap:3px;text-align:right;margin-left:auto}
+.nightTarget .round{width:39px;height:39px}
+.nightPlan>.fine{margin:14px 0 22px}
+.nightTarget>div span,.nightEvents span{display:block;font-size:12px;margin-top:3px}
+.nightEvents b{font-weight:500;display:block}
+.nightEvents b:first-letter{text-transform:uppercase}
+.nightEvents time{text-align:right;font-size:14px;flex:none}
+.nightEvents{margin-top:10px}
+.systemBar,.systemFacts,.systemBar label{display:flex;align-items:center;gap:10px}
+.systemBar>*:last-child{margin-left:auto}
+.systemBar label{color:#c7ccd6;font-size:13px}
+.systemBar input{color:#fff}
+.systemBar select{padding-right:30px}
+.systemFacts{border-top:1px solid var(--edge);padding-top:17px;margin-top:18px;gap:24px}
+.systemFacts span{display:block;margin-top:5px}
+.systemFacts .pill{margin-left:auto}
+.runTime{background:#ffdb9c;color:#171009}
+.runTime:hover{color:black;background:#fff2d6}
+.spaceView{position:relative;isolation:isolate;border-radius:18px;overflow:hidden;height:clamp(300px,47svh,540px);margin:14px 0;border:1px solid var(--edge);background:#02040a;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.spaceView:active{cursor:grabbing}
+.spaceView .stars,.spaceView .orbitPaths{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.spaceView .stars{opacity:.64;object-fit:cover}
+.spaceView .spaceBody{position:absolute;transform:translate(-50%,-50%);padding:0;border-radius:50%;transition:none;touch-action:none}
+.spaceBody canvas{position:absolute;width:180%;height:117%;pointer-events:none;transform:rotate(-15deg)}
+.spaceBody.Saturn canvas{width:240%;height:156%}
+.spaceBody.Sun canvas{filter:drop-shadow(0 0 17px #ffae447d)}
+.spaceBody[aria-pressed=true]{outline:1px dashed #ffe0ad;outline-offset:4px}
+.spaceBody span{position:absolute;font-size:12px;transform:translateY(-50%);text-shadow:0 1px 5px #000;background:#0304065c;pointer-events:none}
+.cameraKeys{position:absolute;top:10px;right:10px;display:grid;background:#0b0f18d9;border:1px solid var(--edge);border-radius:26px;text-align:center}
+.cameraKeys output{font:12px monospace;color:#e3c79c}
+.cameraKeys button{padding:9px}
+.cameraKeys button:last-child{border-top:1px solid var(--edge)}
+@media(max-width:1050px){
+ .experiences>button{padding:22px 4%}.experiences span{font-size:12px}
+ .experiences>button>svg{top:12px;right:12px;width:15px}
+}
+@media(max-width:800px){
+ .experiences{grid-template-columns:1fr;gap:10px}.experiences>button{padding:17px 5%}.toolImage{width:84px}
+ .experiences h3{font-size:25px;margin:5px 0}.experiences span{font-size:14px}
+ .nightList,.birthResult{grid-template-columns:minmax(0,1fr);gap:0}
+ .birthResult>div>canvas{max-width:425px;margin:auto}
+ .birthForm{gap:10px}.birthForm label{min-width:0}
+ .birthForm input,.birthForm select{padding-left:8px;font-size:16px}
+ .birthMoon{margin-top:12px}
+ .systemBar{gap:7px;flex-wrap:wrap}.systemBar label{min-width:0;gap:6px}.systemBar input{padding:7px;width:155px}
+ .systemBar select{font-size:14px;padding-left:9px}
+ .systemBar .pill{padding:10px 13px}
+ .systemFacts{gap:10px;flex-wrap:wrap;font-size:13px}.systemFacts h3{font-size:23px}
+ .systemFacts span{font-size:12px}
+ .spaceView{height:clamp(300px,42svh,400px)}
+ .nightHero h3{font-size:22px}.nightHero{gap:13px}
+ .nightTarget>button canvas{width:62px}.nightTarget>button span{font-size:14px}
+ .nightEvents>div{align-items:flex-start;flex-direction:column;gap:4px}
+ .nightEvents time{font-size:13px}
+ .systemBar .round{width:40px;height:40px}
+ .birthIntro .fine{font-size:12px}
+}
+@media(max-width:530px){
+ .systemBar:first-child{display:grid;grid-template-columns:1fr auto}
+ .systemBar:first-child select{width:100%;grid-column:span 2}
+ .systemBar:not(:first-child) select{flex:1}
+ .systemBar:not(:first-child) select:last-child{flex:.75}
+ .systemFacts .pill{max-width:none}
+ .nightPlan .preview .pill{font-size:12px;padding-inline:9px}
+ .nightTarget{gap:4px}.nightTarget>button canvas{width:54px}
+ .experiences{margin-inline:4%}.toolImage{width:70px}.experiences span{font-size:12px}
+ .birthForm{grid-template-columns:minmax(0,1fr)}
+ .disPanel .line{padding-block:15px}
+}

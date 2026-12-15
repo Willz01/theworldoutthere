@@ -21,6 +21,9 @@ import Postcard from './Postcard.jsx'
 import './finish.css'
 import './details.css'
 import './atlas.css'
+import * as A from 'astronomy-engine'
+import {Experiences,ToolPanel} from './Experiences'
+import {findTool,experiences} from './experienceLinks'
 
 const config=import.meta.env.VITE_FIREBASE_CONFIG
 const num=n=>n.toLocaleString('en-US',{maximumSignificantDigits:4})
@@ -31,7 +34,7 @@ function distance(km,unit){
  return num(km/({km:1,mi:1.609344,AU,ly:LY}[unit]))+' '+unit
 }
 function App(){
- const [name,choose]=state(linked),[panel,open]=state(''),[full,expand]=state(false),[unit,setUnit]=state('Auto'),[date,time]=state(new Date()),[A,engine]=state(null)
+ const [name,choose]=state(linked),[panel,open]=state(()=>findTool()||''),[full,expand]=state(false),[unit,setUnit]=state('Auto'),[date,time]=state(new Date())
  const {scene,zoom,pan,setZoom}=useLens()
  const [saved,save]=state(JSON.parse(localStorage.getItem('saved')||'[]')),[loc,place]=state(null),[finding,setFinding]=state(false),[status,setStatus]=state('Saved on this device'),[msg,message]=state('')
  const cloud=useRef(),rail=useRef(),modal=useRef(),changed=useRef(false)
@@ -53,7 +56,7 @@ function App(){
  }
  function visit(n,sequence=null,keepFull=false,view=''){
   announce('')
-  if(name!==n)history.pushState(null,'','#'+slug(n))
+  if(name!==n||findTool())history.pushState(null,'','#'+slug(n))
   setTour(sequence);choose(n);open(view);setZoom(1);expand(keepFull)
   if(!keepFull&&!view)window.scrollTo({top:0,behavior:'instant'})
  }
@@ -67,7 +70,7 @@ function App(){
    setTour(null);browseTours()
  }
  useEffect(()=>{
-   function back(){setTour(null);choose(linked());open('');setZoom(1);expand(false);window.scrollTo(0,0)}
+   function back(){setTour(null);choose(linked());open(findTool()||'');setZoom(1);expand(false);window.scrollTo(0,0)}
    function keys(e){
      if(e.target.closest?.('input,select,textarea,.discovery')||e.ctrlKey||e.metaKey||e.altKey||panel)return
      if(e.key==='Escape'){expand(false);setZoom(1)}
@@ -79,11 +82,14 @@ function App(){
    }
    window.addEventListener('keydown',keys)
    window.addEventListener('hashchange',back)
-   document.title=name+' · The World Out There'
+   document.title=(findTool()||name)+' · The World Out There'
    return()=>{window.removeEventListener('keydown',keys);window.removeEventListener('hashchange',back)}
  },[name,panel,tour,full])
  const [mapOffset,setMapOffset]=state(0)
  function show(p,offset=0){
+   const tool=experiences.find(([label])=>label===p)
+   if(tool)history.replaceState(null,'','#'+tool[3])
+   else if(findTool())history.replaceState(null,'','#'+slug(name))
    if(p==='Sky map')setMapOffset(offset)
    open(p)
  }
@@ -94,7 +100,6 @@ function App(){
  cloud.current?.write(next).catch(()=>setStatus('Sync failed · Saved locally'))
  }
  useEffect(()=>{
- let script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js';script.onload=()=>engine(window.Astronomy);document.head.append(script)
  if(config)import('./sync').then(m=>m.connect(config)).then(async c=>{
  cloud.current=c
  let next=changed.current?JSON.parse(localStorage.saved):c.saved??saved
@@ -148,7 +153,7 @@ function App(){
    open('Live location')
    if(!loc&&!finding&&!msg)requestLocation()
  }
- 
+
  const phys=physics[name],star=fixed[name]
  const stats=b.exo?[['Discovery',b.exo.year],['Orbit',b.period||'Unknown'],[b.exo.estimated?'Est. radius':'Radius',b.exo.radius?num(b.exo.radius)+' R⊕':'Unknown']]:phys?[['Diameter',b.size.toLocaleString('en-US')+' km'],['Temperature',b.temp+' °C'],['Rotation',phys[3].split(' ·')[0]]]:[['Constellation',star[1]],['Magnitude',star[3].split(' ·')[0]],[b.temp?'Temperature':'Catalog',b.temp?b.temp+' °C':star[0].split(' ·')[0]]]
  const context={b,A,date,loc,select,fav,toggle,show}
@@ -202,6 +207,7 @@ function App(){
  </div>
  </div>
  </div>
+ {!full&&<Experiences {...{show,date,A}}/>}
  <div id="tours" className="tours" ref={tourShelf} tabIndex={-1} role="region" aria-label="Guided tours">
  <div className="tourHeader"><div><small><Orbit/> Explore by theme</small><h2>Guided tours</h2></div><button className="pill" onClick={()=>show('Sky map')}><Compass/>Sky map</button></div>
  <div className="tourGrid">{tours.map(t=><button className="tourCard" key={t.title} onClick={()=>visit(t.stops[0][0],t)}>
@@ -210,8 +216,12 @@ function App(){
  <strong>Start tour <ArrowUpRight/></strong></button>)}</div>
  </div>
  <Discover {...{date,A,loc,select,show}}/>
- <dialog aria-label={panel} className={panel===name?'objectDialog':panel==='Sky map'?'wide':''} ref={modal} onCancel={()=>open('')} onClick={e=>{if(e.target===modal.current)open('')}}><article>
- {panel!==name&&<div className="row"><h2>{panel}</h2><button aria-label="Close" onClick={()=>open('')}><X/></button></div>}
+ <dialog aria-label={panel} className={panel===name?'objectDialog':panel==='Sky map'||experiences.some(([label])=>label===panel)?'wide':''} ref={modal} onCancel={()=>show('')} onClick={e=>{if(e.target===modal.current)show('')}}><article>
+ {panel!==name&&<div className="row"><h2>{panel}</h2><button aria-label="Close" onClick={()=>show('')}><X/></button></div>}
+ <ToolPanel {...context} {...skyOptions} panel={panel} track={(target,offset)=>{
+   setMapOffset(offset)
+   visit(target,null,false,'Sky map')
+ }}/>
  <DiscoverPanel {...{panel,show,status}}/>
  {panel==='Postcard'&&<Postcard b={b} source={scene.current.querySelector('canvas')} distance={distance(km,unit)} travel={duration(km/299792.458)} local={!!loc} date={date} filename={slug(name)+'-postcard.png'}/>}
  {panel===name&&<Profile {...context} {...skyOptions} path={path} browse={browseProfile} close={()=>open('')}/>}

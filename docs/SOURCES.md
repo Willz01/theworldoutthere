@@ -4,13 +4,19 @@
 
 ## Sky positions and distances
 
-The close-ups use surface maps or photos where available, with illustrative lighting, orientation and scale. The backdrop is decorative. The sky map plots catalog objects above a geometric horizon. Solar System calculations use Astronomy Engine 2.1.19 via jsDelivr when available, otherwise approximate Keplerian elements for contemporary dates. Catalog positions omit proper motion. Target markers use precession when Astronomy Engine is available. These estimates are unsuitable for navigation. Never observe the Sun through an unfiltered telescope.
+The close-ups use surface maps or photos where available, with illustrative lighting, orientation and scale. The backdrop is decorative. The sky map plots catalog objects above a geometric horizon. Solar System calculations use the bundled Astronomy Engine 2.1.19. Catalog positions omit proper motion. Target markers account for precession. These estimates are unsuitable for navigation. Never observe the Sun through an unfiltered telescope.
 
 The sky dial and 24-hour forecast use live coordinates or a clearly labeled city preview. Star field data comes from XHIP (Anderson and Francis, 2012) via D3-Celestial by Olaf Frohn, with IAU-based linework. See https://github.com/ofrohn/d3-celestial and its BSD license. Constellation lines and background stars use static J2000 coordinates. Forecasts interpolate geometric horizon crossings from 15-minute samples. They can miss brief crossings. The dark window is the highest positive altitude sampled with the Sun below −12°. Conditions, terrain, glare and instrument limits are not modeled.
 
 Comparisons use apparent geocentric vectors for both objects at the observation time. Earth denotes the center of the planet. Estimates ignore proper motion, acceleration, light-time differences between endpoints and the future motion of targets. Numbers are educational approximations.
 
 The Galilean moon display plots east left, north up, in a Jupiter-centered tangent plane. Apparent separations are geometric. Moon dots are enlarged. Occultations and eclipses are not predicted. Lunar phase times use Astronomy Engine's SearchMoonPhase. Both tools require Astronomy Engine.
+
+### Observing tools
+
+- The nightly plan ranks targets by their highest sampled altitude above 5° during the next observing window within 24 hours. It uses twilight below −6° when the Sun never reaches −12°. Meteor shower peaks use annual solar longitudes from [IMO’s 2026 working list, table 5](https://www.imo.net/files/meteor-shower/cal2026.pdf#page=25). They are seasonal estimates. Astronomy Engine predicts Moon quarters, global lunar eclipse peaks and solar eclipses for the selected observer.
+- The birthday chart projects bright catalog stars, planets and the Moon above the geometric horizon at 21:00 in the city’s historical time zone. The birth Moon uses noon UTC on the selected date. A light-time match minimizes the difference between elapsed Julian years and catalog distance in light-years. Distances are uncertain and may differ significantly from a young visitor’s age.
+- The 3D view projects heliocentric vectors in J2000 ecliptic coordinates. Apparent disk sizes and lighting are illustrative. Orbit traces sample one revolution around a reference date. Compact mode applies logarithmic radial scaling. True distances uses a linear scale before projecting the view onto the screen.
 
 ### References
 

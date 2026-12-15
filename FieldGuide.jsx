@@ -9,7 +9,7 @@ import {photos,jovianMaps,modelSource} from './assets'
 import {OrbitStudy} from './OrbitStudy'
 import {fieldData,measurements} from './details'
 
-const places={
+export const places={
  Stockholm:[59.33,18.07,'Europe/Stockholm'],Uyo:[5.04,7.93,'Africa/Lagos'],Lagos:[6.52,3.38,'Africa/Lagos'],
  London:[51.51,-.13,'Europe/London'],'New York':[40.71,-74.01,'America/New_York'],Sydney:[-33.87,151.21,'Australia/Sydney'],
  Tokyo:[35.68,139.69,'Asia/Tokyo'],'Cape Town':[-33.92,18.42,'Africa/Johannesburg'],Singapore:[1.29,103.85,'Asia/Singapore']
@@ -96,14 +96,14 @@ function MoonTracker({date,A,loc,select,b}){
  </div>
 }
 
-function useSkyPlace(loc,skyPlace){
+export function useSkyPlace(loc,skyPlace){
  const here=skyPlace==='Live'&&!!loc
  const city=skyPlace==='Live'?'Stockholm':skyPlace
  const pos=useMemo(()=>here?loc:places[city].slice(0,2),[here,loc,city])
  return {here,city,pos,zone:here?undefined:places[city][2]}
 }
 
-function PlacePicker({here,loc,city,setSkyPlace,requestLocation,finding,msg}){
+export function PlacePicker({here,loc,city,setSkyPlace,requestLocation,finding,msg}){
  return <>
   <div className="row preview">
    <select aria-label="Preview city" value={here?'Live':city} onChange={e=>setSkyPlace(e.target.value)}>

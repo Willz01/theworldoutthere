@@ -4,6 +4,7 @@ import {Body} from './art'
 import {texture} from './surface'
 import {find} from './guide'
 import {weekFrom,shadow,waypoints,lightTime,round} from './discover.js'
+import {experiences} from './experienceLinks'
 import logo from './orbit.svg'
 import './discover.css'
 
@@ -16,7 +17,7 @@ export function jump(key){
  el.focus({preventScroll:true})
  el.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
 }
-function LunarDisk({p,tiny=false}){
+export function LunarDisk({p,tiny=false}){
  const ref=useRef()
  const f=p.fraction,wax=p.waxing
  useEffect(()=>{
@@ -131,10 +132,11 @@ function External({href,children}){
 }
 export function DiscoverPanel({panel,show,status}){
  if(panel==='Discover')return <div className="disPanel">
+ {experiences.map(([title,Icon])=><button key={title} className="line" onClick={()=>show(title)}><Icon/>{title}<span><ArrowRight/></span></button>)}
  {[...stops,['about','About & links',BookOpen]].map(([key,title,Icon])=><button key={key} className="line" onClick={()=>{show('');requestAnimationFrame(()=>jump(key))}}><Icon/>{title}<span><ArrowRight/></span></button>)}</div>
  if(panel==='Sources & credits')return <div className="disPanel">
   <h3>Sky positions and distances</h3>
-  <p>Solar System distances use Astronomy Engine when available, with approximate orbits as a fallback. Stellar distances are rounded catalog estimates. The sky map uses a geometric horizon and does not model clouds or light pollution.</p>
+  <p>Solar System distances use Astronomy Engine for planetary positions, phases and eclipses. Meteor peaks use approximate annual solar longitudes from the IMO calendar. Stellar distances are rounded catalog estimates. The sky map uses a geometric horizon and does not model clouds or light pollution.</p>
   <External href="https://github.com/cosinekitty/astronomy">Astronomy Engine</External>
   <External href="https://ssd.jpl.nasa.gov/">NASA JPL Solar System Dynamics</External>
   <External href="https://simbad.cds.unistra.fr/">SIMBAD astronomical database</External>
@@ -156,6 +158,7 @@ export function DiscoverPanel({panel,show,status}){
   <External href="https://esahubble.org/images/">ESA/Hubble image archive</External>
  </div>
  if(panel==='Privacy')return <div className="disPanel">
+  <h3>Cosmic birthday</h3><p>Your date and city are used only in this tab. The image you choose to save or share includes both.</p>
   <h3>Your location</h3><p>Your browser asks before sharing your position with the telescope. Coordinates stay in memory on this device. The site remembers whether you opted in, so it can request a fresh position when you return. Select Live location and then Stop using location to turn it off.</p>
   <h3>Bookmarks</h3><p>{status}.</p><p>Saved object names are kept in browser storage. When cloud sync is enabled, those names are also stored in Firestore under an anonymous browser ID. A shared object link contains only its catalog name.</p>
   <h3>Web analytics</h3><p>We use Vercel Web Analytics to count visits and page views. The telescope removes query parameters and fragments from page URLs before reporting them. It keeps your GPS coordinates and bookmarks out of analytics.</p>
@@ -177,7 +180,7 @@ function SiteFooter({show}){
    <p>A browser telescope for exploring the night sky, from our Moon to distant galaxies.</p>
    <button className="pill" onClick={()=>jump('top')}><ArrowUp/>Back to top</button></div>
    <div><small>Explore</small>
-   {['Catalog','Sky map','Compare','Saved'].map(n=><button key={n} onClick={()=>show(n)}>{n}</button>)}</div>
+   {['Catalog','Sky map','Compare','Saved',...experiences.map(([label])=>label)].map(n=><button key={n} onClick={()=>show(n)}>{n}</button>)}</div>
    <div><small>Discover</small>
    {stops.map(([key,title])=><button key={key} onClick={()=>jump(key)}>{title}</button>)}</div>
    <div><small>About</small>

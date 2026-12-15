@@ -11,6 +11,12 @@ How far away is the bright point you saw tonight? Could someone in another city 
 
 **The World Out There** is an interactive telescope and field guide to **11,591 objects**. Explore a world up close, find its place in your sky, and see how long its light took to reach you. The catalog stretches from our Moon to distant galaxies and includes **6,449 planets around other stars**.
 
+## Three ways to start
+
+- [Tonight’s sky](https://theworldoutthere.vercel.app/#tonight) — Find a planet or bright star at its highest point during the observing window. Tap its compass to open the map at that time. Check upcoming Moon phases, eclipses and meteor showers.
+- [Cosmic birthday](https://theworldoutthere.vercel.app/#cosmic-birthday) — Pick a date and city to chart the stars at 9 pm, see your age on all eight planets and save a personal sky chart. The date stays in your browser and appears on the exported image.
+- [3D Solar System](https://theworldoutthere.vercel.app/#solar-system) — Rotate the orbits, follow a planet and play time forward or backward. Switch to true distances to see why the inner planets are so hard to fit beside Neptune.
+
 ## Your sky tonight
 
 Try a little experiment with [Polaris, the North Star](https://theworldoutthere.vercel.app/#polaris).
