@@ -173,7 +173,7 @@ function SiteFooter({show}){
  return <footer className="siteFoot" id="about" tabIndex={-1}>
   <div className="earthLimb" aria-hidden="true"><i/></div>
   <div className="footInside">
-   <div className="footIntro"><div className="brand"><img src={logo} alt=""/>The World Out Here</div>
+   <div className="footIntro"><div className="brand"><img src={logo} alt=""/>The World Out There</div>
    <p>A browser telescope for exploring the night sky, from our Moon to distant galaxies.</p>
    <button className="pill" onClick={()=>jump('top')}><ArrowUp/>Back to top</button></div>
    <div><small>Explore</small>
@@ -183,7 +183,7 @@ function SiteFooter({show}){
    <div><small>About</small>
    {['Telescope controls','Sources & credits','Privacy'].map(n=><button key={n} onClick={()=>show(n)}>{n}</button>)}</div>
   </div>
-  <div className="footBase"><span>© {new Date().getFullYear()} The World Out Here</span><span>Built by <External href="https://willsekanem.vercel.app">Wills Ekanem</External></span></div>
+  <div className="footBase"><span>© {new Date().getFullYear()} The World Out There</span><span>Built by <External href="https://willsekanem.vercel.app">Wills Ekanem</External></span></div>
  </footer>
 }
 

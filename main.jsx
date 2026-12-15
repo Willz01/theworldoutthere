@@ -79,7 +79,7 @@ function App(){
    }
    window.addEventListener('keydown',keys)
    window.addEventListener('hashchange',back)
-   document.title=name+' · The World Out Here'
+   document.title=name+' · The World Out There'
    return()=>{window.removeEventListener('keydown',keys);window.removeEventListener('hashchange',back)}
  },[name,panel,tour,full])
  const [mapOffset,setMapOffset]=state(0)
@@ -157,7 +157,7 @@ function App(){
  return <>
  <Stars/>
  <div className="home" id="top" tabIndex={-1}>
- <header><div className="brand"><img src={orbitLogo} alt=""/>The World Out Here</div>
+ <header><div className="brand"><img src={orbitLogo} alt=""/>The World Out There</div>
  <nav className="primaryNav"><button className="on" onClick={()=>show('Catalog')}><Telescope/>Explore</button><button onClick={()=>show('Discover')}><Sparkles/>Discover</button><button onClick={()=>show('Sky map')}><Compass/>Sky map</button><button onClick={()=>show('Compare')}><ArrowLeftRight/>Compare</button><button onClick={()=>show('Saved')}><Bookmark/>Saved</button></nav>
  <div className="tools"><button aria-label="Search catalog" onClick={()=>show('Catalog')}><Search/></button><button className={'pill geo '+(loc?'tracking':'')} onClick={()=>locationPanel()}>{loc?<LocateFixed/>:<MapPin/>}{loc?'Live location':finding?'Locating…':msg?'Location off':'Use my location'}</button></div></header>
  {tour&&<div className="tourBar" aria-live="polite"><div><small>{tour.title} · {path.index+1} / {path.names.length}</small><p>{path.tip}</p></div><button className="pill" onClick={path.last?finishTour:()=>setTour(null)}>{path.last?'More tours':'Exit tour'}{path.last?<ChevronDown/>:<X/>}</button></div>}

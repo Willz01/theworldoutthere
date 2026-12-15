@@ -28,7 +28,7 @@ function paintCard(canvas,{b,source,distance,travel,date,local}){
  }
  g.strokeStyle='#edcf9759'
  g.strokeRect(28,28,1024,1294)
- text('THE WORLD OUT HERE',95,'26px monospace',gold)
+ text('THE WORLD OUT THERE',95,'26px monospace',gold)
  rule(127)
  g.save()
  g.translate(540,495)
@@ -51,7 +51,7 @@ function paintCard(canvas,{b,source,distance,travel,date,local}){
  text('Light travel time · '+travel,1112,'30px Arial, sans-serif',grey)
  rule(1157)
  const when=date.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})
- text(when+'   /   theworldouthere.vercel.app',1215,'26px monospace',gold)
+ text(when+'   /   theworldoutthere.vercel.app',1215,'26px monospace',gold)
  const credit=sourceLine(b,source.dataset.surface==='mapped')
  const lines=['']
  g.font='20px Arial, sans-serif'
@@ -83,7 +83,7 @@ export default function Postcard(props){
    return()=>{active=false;if(url)URL.revokeObjectURL(url)}
  },[])
  async function share(){
-   try{await navigator.share({files:[card.file],title:props.b.name+' · The World Out Here'})}
+   try{await navigator.share({files:[card.file],title:props.b.name+' · The World Out There'})}
    catch(e){if(e.name!=='AbortError')setError('Sharing is unavailable. Download the PNG instead.')}
  }
  return <div className="postcard">

@@ -1,4 +1,4 @@
-# The World Out Here
+# The World Out There
 
 Use Node 22, npm install, npm run dev. Run npm test and npm run build before deployment. Vercel preset Vite, output dist.
 
