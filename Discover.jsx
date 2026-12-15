@@ -1,7 +1,7 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react'
 import {ArrowUp,ArrowUpRight,ArrowRight,ChevronLeft,ChevronRight,Clock3,Check,X,Moon,RotateCcw,Sparkles,Compass,BookOpen} from 'lucide-react'
 import {Body} from './art'
-import {texture,mapPixels} from './surface'
+import {texture} from './surface'
 import {find} from './guide'
 import {weekFrom,shadow,waypoints,lightTime,round} from './discover.js'
 import logo from './orbit.svg'
@@ -25,7 +25,7 @@ function LunarDisk({p,tiny=false}){
    if(!active)return
    const c=ref.current,ctx=c.getContext('2d'),n=tiny?88:580
    c.width=c.height=n
-   const image=ctx.createImageData(n,n),pixels=src?mapPixels(src):null
+   const image=ctx.createImageData(n,n),pixels=src?.data
    for(let j=0;j<n;j++)for(let i=0;i<n;i++){
     const x=(i+.5)*2/n-1,y=(j+.5)*2/n-1
     const z=Math.sqrt(1-x*x-y*y)
@@ -140,7 +140,7 @@ export function DiscoverPanel({panel,show,status}){
   <External href="https://simbad.cds.unistra.fr/">SIMBAD astronomical database</External>
   <External href="https://github.com/ofrohn/d3-celestial">D3-Celestial · XHIP stars and constellations</External>
   <h3>Images and illustrations</h3>
-  <p>Planetary maps by Solar System Scope are projected onto globes with illustrative lighting. Stellar portraits and the telescope backdrop are illustrations. The Moon calendar models illumination with a fixed northern orientation.</p>
+  <p>Planetary maps by Solar System Scope are projected onto globes with illustrative lighting. The four Galilean moons use surface maps from NASA VTAD’s 3D models. Stellar portraits and the telescope backdrop are illustrations. The Moon calendar models illumination with a fixed northern orientation.</p>
   <External href="https://www.solarsystemscope.com/textures/">Solar System Scope</External>
   <External href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0</External>
   <p>Space imagery comes from NASA, ESA/Hubble, JPL, Caltech, DLR and their collaborators. Photographs are cropped and vignetted. Open View details for object-specific credits.</p>

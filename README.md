@@ -15,7 +15,8 @@ References
 ## Asset credits
 
 - Planet, Moon, Sun and Milky Way maps by Solar System Scope, https://www.solarsystemscope.com/textures/ (CC BY 4.0 https://creativecommons.org/licenses/by/4.0/). Projected onto disks with custom coloring, shadow and lighting. Some surface detail is reconstructed by the source.
-- Galileo and Spitzer imagery from NASA/JPL, DLR and Caltech via https://images.nasa.gov/ . Io PIA02308, Europa PIA19048, Ganymede PIA01666, Callisto PIA03456, Orion PIA08653, Galactic Center PIA13932. Source images resized and deep sky fields vignetted.
+- The Galilean moons use base-color textures from NASA Visualization Technology Applications and Development (VTAD) 3D models for [Io](https://science.nasa.gov/resource/io-3d-model/), [Europa](https://science.nasa.gov/resource/europa-3d-model/), [Ganymede](https://science.nasa.gov/resource/ganymede-3d-model/) and [Callisto](https://science.nasa.gov/resource/callisto-3d-model/). The embedded PNGs are packaged as WebP at native resolution (quality 93) and 512 × 256 for thumbnails (quality 87). The renderer simulates illumination and viewing direction.
+- Orion PIA08653 and Galactic Center PIA13932 from NASA/JPL and Caltech via https://images.nasa.gov/ . Source images resized and deep sky fields vignetted.
 - Vite caches textures during production builds. If unavailable, Vercel rewrites request the original files. The renderer also has a procedural preview for offline or failed requests.
 
 ## Exploring the sky

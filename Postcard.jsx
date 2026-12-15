@@ -1,11 +1,12 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {Download,Share2} from 'lucide-react'
-import {maps,photos} from './assets'
+import {maps,photos,jovianMaps,modelSource} from './assets'
 import {paintSky} from './skyBackdrop'
 
 function sourceLine(b,mapped){
  if(!mapped)return 'Artist’s impression'
  if(b.galaxy)return b.credit+' · esahubble.org/images/'+b.image+' · Cropped · CC BY 4.0'
+ if(jovianMaps[b.name])return 'Surface map · NASA VTAD · '+modelSource(b.name)+' · Simulated lighting'
  if(photos[b.name]){
    const team=b.name==='Crab Nebula'?'NASA, ESA, G. Dubner and collaborators, VLA, Chandra, Spitzer, XMM-Newton and Hubble':'NASA/JPL, Caltech and DLR'
    return team+' · PIA'+photos[b.name]+' · Adapted'

@@ -1,0 +1,117 @@
+import {skyPhoto} from './surface.js'
+import {photos,jovianMaps} from './assets.js'
+
+const sin=Math.sin,cos=Math.cos
+function hash(i){let a=sin(i*127.1+311.7)*43758.5453;return a-Math.floor(a)}
+function noise(x,y){
+ let a=Math.floor(x),b=Math.floor(y),k=a+b*311
+ x-=a;y-=b;x*=x*(3-2*x);y*=y*(3-2*y)
+ return (hash(k)*(1-x)+hash(k+1)*x)*(1-y)+(hash(k+311)*(1-x)+hash(k+312)*x)*y
+}
+function cloud(x,y){let s=0;for(let i=1;i<=64;i*=2)s+= (noise(x*i,y*i)-.5)/i**.69;return s}
+export function draw(c,b,small,src,angle=0,fast=false){
+
+ const ctx=c.getContext('2d'),n=b.name,sat=n==='Saturn',j=n==='Jupiter',star=b.ly&&b.ly<1000&&!/Pleiades|Nebula/.test(n)||n==='Sun',deep=b.galaxy||/Nebula|Center|Pleiades/.test(n)
+ const w=c.width=small==='detail'?800:small?360:fast?640:!src&&photos[n]?420:1920,h=c.height=w*.65,r=w/(sat?4.8:3.6),rgb=b.color.match(/../g).map(a=>parseInt(a,16))
+ if(src&&photos[n]){skyPhoto(ctx,src,w,h);return}
+ // Frame the most distinct terrain on the sunlit part of each moon.
+ const jovian=jovianMaps[n]
+ const meridian=({Callisto:.40,Europa:.46,Ganymede:.49,Io:.74,Jupiter:.59})[n]??.5
+ const pixels=src?.data
+ const tilt=sat?.285:j?.06:n==='Uranus'?.72:n==='Mars'?.18:0
+ const axial=Math.sqrt(1-tilt*tilt)
+ const gas=sat||j||n==='Uranus'||n==='Neptune'||n==='Venus'
+ let pic=ctx.createImageData(w,h),p=pic.data
+ for(let v=0;v<h;v++)for(let u=0;u<w;u++){
+ let x=(u-w/2)/r,y=(v-h/2)/r,d=x*x+(y/(sat?.91:j?.94:1))**2,k=(v*w+u)*4
+ let l=0,a=1,t=0
+ const ring=Math.sqrt(x*x+(y/.285)**2)
+ if(sat&&ring>1.22&&ring<2.31&&(y>0||d>1)){
+ // Fade detail smaller than a pixel, particularly across the foreshortened rings.
+ const resolution=r/Math.sqrt(1+11.31*(y/(.285*ring))**2)
+ const grain=.5+(hash(Math.floor(680*ring))-.5)*Math.min(1,resolution/450)
+ const fine=hash(Math.floor(180*ring))
+ const bands=.84+.055*sin(84*ring)+Math.min(1,resolution/200)*(.048*sin(305*ring)+.085*(fine-.5))+.16*(grain-.5)
+ // Inner C ring, bright B ring, Cassini division and outer A ring.
+ l=bands*(ring<1.53?.55:ring<1.94?1.12:ring<2.015?.23:ring>2.25?.68:.88)
+ a=ring<1.53?.25+.28*grain:ring<1.94?.99:ring<2.015?.46:ring>2.25?.73:.94
+ if(Math.abs(ring-2.214)<.007||Math.abs(ring-2.265)<.003)l*=.18
+ const back=-y/.285,along=x*.74+back*.67
+ if(y<0&&along>0){
+   const shadow=Math.hypot(.67*x-.74*back,along*.32)
+   l*=.09+.91*Math.min(1,Math.max(0,(shadow-.94)*12))
+ }
+ t=ring<1.53?22:14
+ a*=Math.min(1,(ring-1.22)*resolution,(2.31-ring)*resolution)
+ }else if(deep){
+ let m=Math.sqrt(x*x+4*y*y),f=cloud(x*4,y*6)
+ l=Math.exp(-2*m)*(1.3+2*f+.45*cos(13*m-2*Math.atan2(y,x)))+Math.exp(-12*m)*3
+ // Fade the temporary star cloud before it reaches the edge of the canvas.
+ const edge=Math.max(0,Math.min(1,(.48-Math.hypot(x*r/w,y*r/h))*5))
+ a=Math.min(1,l*1.6)*edge*edge*(3-2*edge);t=f*130
+ }else if(d<=1){
+ let z=Math.sqrt(1-d),q=y*.96-z*.285,light=-.51*x-.38*y+.62*z
+ l=.044+1.08*Math.pow(Math.max(0,light),.57)+.1*(1-z)**4
+ if(pixels){
+   // Inverse orthographic projection from the visible ellipsoid to its surface map.
+   const vy=y/(sat?.91:j?.94:1)
+   const latitude=Math.asin(Math.max(-1,Math.min(1,vy*axial-z*tilt)))
+   const longitude=Math.atan2(x,z*axial+vy*tilt)
+   const tx=((2+meridian+angle%1+longitude/(2*Math.PI))%1)*(src.width-1)
+   const ty=(.5+latitude/Math.PI)*(src.height-1)
+   const ix=Math.floor(tx),iy=Math.min(src.height-2,Math.floor(ty)),fx=tx-ix,fy=ty-iy
+   const top=(iy*src.width+ix)*4,bot=top+4*src.width
+   const sun=-.58*x-.37*vy+.72*z
+   let illumination=star?(.60+.55*Math.pow(z,.6)):(.028+1.11*Math.pow(Math.max(0,sun),gas?.52:.64))
+   if(jovian){
+     // Blend diffuse and Lommel-Seeliger scattering for airless, rough terrain.
+     // The terminator affects radiance only. Even the unlit surface blocks stars.
+     const mu=Math.max(0,-.48*x-.32*vy+.817*z)
+     const reflected=.55*mu+.45*(2*mu/(mu+z+.0001))
+     illumination=.024+.99*Math.sqrt(reflected)
+   }
+   if(sat){
+     const belt=vy*axial-z*tilt
+     if(belt>0&&belt<.16)illumination*=.5+.5*Math.pow((belt-.08)/.08,4)
+   }
+   const limb=gas?Math.pow(1-z,3)*Math.max(0,sun+.33)*.46:0
+   for(let i=0;i<3;i++){
+     let color=(1-fy)*((1-fx)*pixels[top+i]+fx*pixels[top+4+i])+fy*((1-fx)*pixels[bot+i]+fx*pixels[bot+4+i])
+     if(star)color=color*[1.16,1.08,.88][i]
+     if(sat){
+       // Retain cloud band detail across the sunlit side.
+       color=(color-170)*1.13+170
+       color*=i===0?1.09:i===1?1.03:.99
+     }
+     p[k+i]=color*illumination+limb*rgb[i]
+   }
+   p[k+3]=255*Math.min(1,(1-d)*r*.5)
+   continue
+ }
+ if(sat||j){
+ if(j)q+=.024*cloud(x*5,y*9)
+ let s=sin(q*18)+.45*sin(q*37)+.19*sin(q*140)+.12*sin(q*263)+.08*sin(q*570)
+ l*=.96+.075*s-.24*q*q;t=-s*13+q*q*36
+ if(sat&&q>-.015&&q<.25)l*=.64
+ if(j){let storm=Math.hypot((x+.32)*4,(y-.46)*10);if(storm<1){l*=.76+.15*sin(storm*18);t=-70}}
+ }else if(star){let spots=cloud(x*9,y*9),detail=noise(x*205,y*205)
+ l=(.64+.57*z**.5)*(.96+.46*spots+.28*(detail-.5));t=32*z+20*spots}
+ else if(n==='Neptune'||n==='Uranus')l*=1+.04*sin(q*30)+.018*sin(q*92)
+ else{let f=cloud(x*5+z,y*5);l*=.94+f*.67+.22*cloud(x*49,y*49);if(n==='Mars')t=f*35}
+ l+=.036*(Math.random()-.5)
+ }else continue
+ for(let i=0;i<3;i++)p[k+i]=(rgb[i]+i*t*.7)*l
+ p[k+3]=255*a
+ }
+ ctx.putImageData(pic,0,0)
+ if(star){
+   ctx.save();ctx.translate(w/2,h/2);ctx.globalCompositeOperation='destination-over'
+   for(let i=0;i<1800;i++){
+     const angle=i*2*Math.PI/1800,length=r*(1.015+.05*hash(i)+.08*noise(i/25,2)**3)
+     ctx.beginPath();ctx.moveTo(cos(angle)*r*.98,sin(angle)*r*.98)
+     ctx.lineTo(cos(angle+.012)*length,sin(angle+.012)*length)
+     ctx.strokeStyle='#'+b.color+'40';ctx.lineWidth=r*.004;ctx.stroke()
+   }
+   ctx.restore()
+ }
+}

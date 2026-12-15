@@ -3,7 +3,7 @@ import {ArrowUpRight,Bookmark,Copy,Check,BookOpen,ChevronLeft,Ruler,Sparkles,Tel
 import {bodies,AU,LY,observe} from './sky'
 import {jovianOffset,compareMeasures,dir,stamp,fmt,duration,earth,find,group,groups,fixed,stories,physics,separation,forecast,crossing,hour,phase} from './guide'
 import {Body} from './art'
-import {photos} from './assets'
+import {photos,jovianMaps,modelSource} from './assets'
 import {fieldData} from './details'
 
 const places={
@@ -37,13 +37,14 @@ function Credit({b}){
  <a href={b.source} target="_blank" rel="noreferrer">NASA · Messier {b.m} ↗</a>
  <a href={'https://simbad.cds.unistra.fr/simbad/sim-id?Ident=M'+b.m} target="_blank" rel="noreferrer">SIMBAD ↗</a></details>
  const id=photos[b.name]
- const source=b.ly?'https://simbad.cds.unistra.fr/simbad/sim-id?Ident='+encodeURIComponent(b.name==='Galactic Center'?'Sgr A*':b.name==='Helix Nebula'?'NGC 7293':b.name):b.type==='Moon of Jupiter'?'https://science.nasa.gov/jupiter/moons/'+slug(b.name)+'/':'https://science.nasa.gov/'+slug(b.name)+'/facts/'
+ const source=b.ly?'https://simbad.cds.unistra.fr/simbad/sim-id?Ident='+encodeURIComponent(b.name==='Galactic Center'?'Sgr A*':b.name==='Helix Nebula'?'NGC 7293':b.name):b.type==='Moon of Jupiter'?'https://science.nasa.gov/jupiter/jupiter-moons/'+slug(b.name)+'/':'https://science.nasa.gov/'+slug(b.name)+'/facts/'
  return <details className="sources"><summary>Sources & accuracy</summary>
  <p>Rounded values. Stellar distances and physical sizes are estimates. Temperatures refer to the surface, photosphere or upper atmosphere. Giant planets have no solid surface. The close-up uses illustrative light, orientation and scale.</p>
  <a href={source} target="_blank" rel="noreferrer">{b.ly?'SIMBAD catalog':'NASA Science'} ↗</a>
  {!b.ly&&<a href={group(b)==='Moons'?'https://ssd.jpl.nasa.gov/sats/phys_par/':'https://ssd.jpl.nasa.gov/planets/phys_par.html'} target="_blank" rel="noreferrer">JPL physical data ↗</a>}
  <a href="https://github.com/cosinekitty/astronomy" target="_blank" rel="noreferrer">Astronomy Engine ↗</a>
- <p>Maps adapted from <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noreferrer">Solar System Scope</a> under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. Other stars are artist’s impressions.</p>
+ {jovianMaps[b.name]?<p>Surface map from the <a href={modelSource(b.name)} target="_blank" rel="noreferrer">NASA VTAD {b.name} 3D model ↗</a>. The telescope renders the globe with simulated sunlight.</p>:
+ <p>Maps adapted from <a href="https://www.solarsystemscope.com/textures/" target="_blank" rel="noreferrer">Solar System Scope</a> under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>. Other stars are artist’s impressions.</p>}
  {id&&<p><a href={'https://images.nasa.gov/details/PIA'+id} target="_blank" rel="noreferrer">NASA · PIA{id} ↗</a> {b.name==='Crab Nebula'?'NASA, ESA, G. Dubner and collaborators, VLA, Chandra, Spitzer, XMM-Newton and Hubble.':'NASA/JPL, Caltech and DLR.'}</p>}
  </details>
 }

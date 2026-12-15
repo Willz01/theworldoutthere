@@ -1,6 +1,6 @@
 import {writeFile} from 'node:fs/promises'
 import {join} from 'node:path'
-import {photos,maps,urls,pathFor} from './assets.js'
+import {photos,maps,urls,pathFor,jovianMaps} from './assets.js'
 
 // Serve maps from our own deployment for canvas access and predictable caching.
 export default {
@@ -25,7 +25,7 @@ export default {
        if(bytes.length>4000&&bytes[0]===255&&bytes[1]===216)await writeFile(join(dir,'preview-'+id+'.jpg'),bytes)
      }catch{}
    }))
-   const queue=Object.keys({...photos,...maps})
+   const queue=Object.keys({...photos,...maps}).filter(name=>!jovianMaps[name])
    async function load(name){
     for(const url of urls(name)){
      try{
