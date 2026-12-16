@@ -1,4 +1,5 @@
-import {writeFile} from 'node:fs/promises'
+import {home,previews,headTags} from './social.js'
+import {mkdir,writeFile} from 'node:fs/promises'
 import {join} from 'node:path'
 import {photos,maps,urls,pathFor,jovianMaps} from './assets.js'
 
@@ -10,6 +11,23 @@ export default {
   if(id.endsWith('/data/planets.json'))return 'exoplanet-data'
  }}}},
  plugins:[{
+  name:'social-previews',
+  transformIndexHtml(html,ctx){
+   const page=previews.find(p=>p.path===ctx.originalUrl)||home
+   return html.replace('<!-- social-preview -->',()=>headTags(page))
+  },
+  // Social crawlers need the complete card in the initial response, before React runs.
+  async writeBundle({dir},bundle){
+   const html=String(bundle['index.html'].source)
+   const tags=headTags(home)
+   if(!html.includes(tags))throw Error('Missing social preview in index.html')
+   await Promise.all(previews.map(async page=>{
+    const folder=join(dir,page.path)
+    await mkdir(folder,{recursive:true})
+    await writeFile(join(folder,'index.html'),html.replace(tags,()=>headTags(page)))
+   }))
+  }
+ },{
   name:'astronomy-assets', apply:'build',
   async writeBundle({dir}){
    const data=['stars.6.json','constellations.lines.json','LICENSE'].map(async name=>{

@@ -1,5 +1,6 @@
 import React,{useState,useMemo,useRef,useEffect} from 'react'
 import {Search,ArrowUpRight,Bookmark,Copy,Check,BookOpen,ChevronLeft,Ruler,Sparkles,Telescope,X,Clock3,LocateFixed,ChevronRight,ArrowLeftRight,Compass,Orbit} from 'lucide-react'
+import {slug,routeId,objectPath} from './shareLinks.js'
 import {connections} from './atlas'
 import {lookup,catalogRows} from './search'
 import {featured,bodies,AU,LY,observe} from './sky'
@@ -16,11 +17,13 @@ export const places={
 }
 const magnitude=(b,A,date)=>phase(b,A,date)?.mag||fixed[b.name]?.[3]
 const numbers=(b,km)=>b.galaxy?fmt(b.ly/1e6)+' Mly':b.ly?fmt(km/LY)+' ly':km>1e6?fmt(km/AU)+' AU':fmt(km)+' km'
-export const slug=n=>encodeURIComponent(n.toLowerCase().replaceAll('’','').replaceAll(' ','-'))
-export function linked(){return bodies.find(b=>slug(b.name)===window.location.hash.slice(1))?.name||'Saturn'}
+export function linked(){
+ const id=routeId(window.location)
+ return bodies.find(b=>slug(b.name)===id)?.name||'Saturn'
+}
 export function CopyLink({b}){
  const [saved,set]=useState(false)
- const url=location.origin+location.pathname+'#'+slug(b.name)
+ const url=location.origin+objectPath(b)
  useEffect(()=>{if(saved){const t=setTimeout(()=>set(false),2300);return()=>clearTimeout(t)}},[saved])
  return <button className="round" title="Copy object link" aria-label="Copy object link" onClick={async()=>{
    try{await navigator.clipboard.writeText(url);set(true)}catch{window.prompt('Copy the link to '+b.name,url)}
