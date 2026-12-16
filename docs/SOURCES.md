@@ -4,7 +4,7 @@
 
 ## Sky positions and distances
 
-The close-ups use surface maps or photos where available, with illustrative lighting, orientation and scale. The backdrop is decorative. The sky map plots catalog objects above a geometric horizon. Solar System calculations use the bundled Astronomy Engine 2.1.19. Catalog positions omit proper motion. Target markers account for precession. These estimates are unsuitable for navigation. Never observe the Sun through an unfiltered telescope.
+The close-ups use surface maps or photos where available, with illustrative lighting, orientation and scale. The social preview cards use the same credited images and surface maps with simulated lighting, a star field and typography. The backdrop is decorative. The sky map plots catalog objects above a geometric horizon. Solar System calculations use the bundled Astronomy Engine 2.1.19. Catalog positions omit proper motion. Target markers account for precession. These estimates are unsuitable for navigation. Never observe the Sun through an unfiltered telescope.
 
 The sky dial and 24-hour forecast use live coordinates or a clearly labeled city preview. Star field data comes from XHIP (Anderson and Francis, 2012) via D3-Celestial by Olaf Frohn, with IAU-based linework. See https://github.com/ofrohn/d3-celestial and its BSD license. Constellation lines and background stars use static J2000 coordinates. Forecasts interpolate geometric horizon crossings from 15-minute samples. They can miss brief crossings. The dark window is the highest positive altitude sampled with the Sun below −12°. Conditions, terrain, glare and instrument limits are not modeled.
 

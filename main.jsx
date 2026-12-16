@@ -11,7 +11,8 @@ import './style.css'
 import './observatory.css'
 import {ArrowLeftRight,MoveHorizontal,Shuffle,Maximize2,Minimize2} from 'lucide-react'
 import {maps,photos} from './assets'
-import {Profile,CopyLink,Compare,Catalog,SkyMap,slug,linked} from './FieldGuide'
+import {Profile,CopyLink,Compare,Catalog,SkyMap,linked} from './FieldGuide'
+import {slug,objectPath,skyPath} from './shareLinks.js'
 import {route,tours} from './journeys'
 import {ChevronDown,Sparkles,Camera,Check} from 'lucide-react'
 import Discover,{DiscoverPanel} from './Discover.jsx'
@@ -56,7 +57,7 @@ function App(){
  }
  function visit(n,sequence=null,keepFull=false,view=''){
   announce('')
-  if(name!==n||findTool())history.pushState(null,'','#'+slug(n))
+  if(name!==n||findTool())history.pushState(null,'',objectPath(find(n)))
   setTour(sequence);choose(n);open(view);setZoom(1);expand(keepFull)
   if(!keepFull&&!view)window.scrollTo({top:0,behavior:'instant'})
  }
@@ -82,14 +83,21 @@ function App(){
    }
    window.addEventListener('keydown',keys)
    window.addEventListener('hashchange',back)
+   window.addEventListener('popstate',back)
+   // Upgrade old bookmarks so copying the address also shares the object's card.
+   if(location.hash){
+     const tool=experiences.find(x=>x[3]===location.hash.slice(1))
+     if(tool)history.replaceState(null,'',skyPath(tool[3]))
+     else if(!b.extended&&location.hash==='#'+slug(name))history.replaceState(null,'',objectPath(b))
+   }
    document.title=(findTool()||name)+' · The World Out There'
-   return()=>{window.removeEventListener('keydown',keys);window.removeEventListener('hashchange',back)}
+   return()=>{window.removeEventListener('keydown',keys);window.removeEventListener('hashchange',back);window.removeEventListener('popstate',back)}
  },[name,panel,tour,full])
  const [mapOffset,setMapOffset]=state(0)
  function show(p,offset=0){
    const tool=experiences.find(([label])=>label===p)
-   if(tool)history.replaceState(null,'','#'+tool[3])
-   else if(findTool())history.replaceState(null,'','#'+slug(name))
+   if(tool)history.replaceState(null,'',skyPath(tool[3]))
+   else if(findTool())history.replaceState(null,'',objectPath(b))
    if(p==='Sky map')setMapOffset(offset)
    open(p)
  }
